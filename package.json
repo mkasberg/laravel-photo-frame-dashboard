@@ -14,7 +14,8 @@
         "check": "vp check",
         "check:fix": "vp check --fix",
         "test:e2e": "playwright test",
-        "check:frame": "stylelint \"resources/css/**/*.css\" && node scripts/check-frame-compat.mjs"
+        "check:frame": "stylelint \"resources/css/**/*.css\" && node scripts/check-frame-compat.mjs",
+        "deploy": "scripts/deploy.sh"
     },
     "dependencies": {
         "@inertiajs/react": "^3.11.0",

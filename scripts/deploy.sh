@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Deploys the committed HEAD to a Docker host as a Dockge stack: builds the image on the host from
+# `git archive`, writes the stack's compose.yaml to $DEPLOY_STACKS/$DEPLOY_STACK, and starts it.
+# Needs SSH access to the host as a user in its docker group.
+#
+# Configure in the environment or in .env (which is git-ignored, so your home network stays private):
+#   DEPLOY_HOST=user@192.168.0.50   (required)
+#   DEPLOY_PORT=8000                (port the dashboard is served on)
+#   DEPLOY_STACK=home-hq            (stack name in Dockge)
+#   DEPLOY_STACKS=/opt/stacks       (Dockge's stacks directory)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ -f .env ]; then
+    while IFS='=' read -r key value; do
+        [ -z "${!key:-}" ] && export "$key=$value"
+    done < <(grep -E '^DEPLOY_[A-Z_]+=' .env)
+fi
+
+: "${DEPLOY_HOST:?Set DEPLOY_HOST (e.g. user@192.168.0.50) in the environment or .env}"
+port=${DEPLOY_PORT:-8000}
+stack=${DEPLOY_STACK:-home-hq}
+stacks=${DEPLOY_STACKS:-/opt/stacks}
+image="$stack:latest"
+revision=$(git rev-parse --short HEAD)
+
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "Note: uncommitted changes are not deployed; deploying $revision." >&2
+fi
+
+echo "Building $image ($revision) on $DEPLOY_HOST..."
+git archive --format=tar HEAD |
+    ssh "$DEPLOY_HOST" "docker build --label org.opencontainers.image.revision=$revision -t $image -"
+
+# /opt/stacks is usually root-owned; the docker group can create the stack directory without sudo.
+ssh "$DEPLOY_HOST" "test -d $stacks/$stack || docker run --rm --user 0 --entrypoint install \
+    -v $stacks:/stacks $image -d -o \$(id -u) -g \$(id -g) /stacks/$stack"
+
+ssh "$DEPLOY_HOST" "cat > $stacks/$stack/compose.yaml" <<YAML
+# Written by scripts/deploy.sh, which builds the image on this host from the repository.
+services:
+    home-hq:
+        image: $image
+        pull_policy: never
+        restart: unless-stopped
+        ports:
+            - '$port:8000'
+        volumes:
+            - storage:/app/storage
+
+volumes:
+    storage:
+YAML
+
+ssh "$DEPLOY_HOST" "cd $stacks/$stack && docker compose up -d --remove-orphans"
+echo "Deployed $revision: http://${DEPLOY_HOST#*@}:$port/"
