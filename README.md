@@ -69,6 +69,10 @@ docker compose up -d --build
 `compose.yaml`. To build straight from your fork without a checkout, change `build: .` to your repo
 URL, e.g. `build: https://github.com/<you>/<your-fork>.git#main`.
 
+**`npm run deploy`** pushes your committed code to a Docker host over SSH (yours must be in its
+`docker` group), builds the image there, and runs it as a Dockge stack (`/opt/stacks/home-hq`). Put
+`DEPLOY_HOST=user@<host>` (and optionally `DEPLOY_PORT`, default 8000) in your `.env`, which git ignores.
+
 **Dokku** builds the `Dockerfile` on `git push`:
 
 ```sh

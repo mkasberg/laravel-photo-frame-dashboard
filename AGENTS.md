@@ -60,6 +60,7 @@ Lean on the end-to-end tests: they are the closest thing to the frame, and the f
 - Frame compatibility: `npm run check:frame` (after `npm run build`)
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+- Deploy the committed HEAD to the homelab's Dockge: `npm run deploy` (host and port come from `DEPLOY_*` in the ignored `.env`)
 
 ## Conventions
 
