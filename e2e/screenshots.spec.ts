@@ -16,8 +16,9 @@ for (const screen of SCREENS) {
         await dashboard.open(screen);
         await settled(dashboard);
 
-        // Emoji come from the system's font and differ between machines.
-        await expect(page).toHaveScreenshot(`${screen}.png`, { mask: [page.locator('.ch-emoji')] });
+        // Emoji come from the system's font and differ between machines. Hidden screens keep their
+        // layout, so mask only the showing screen's, or the boxes land on top of it...
+        await expect(page).toHaveScreenshot(`${screen}.png`, { mask: [page.locator('.view.is-active .ch-emoji')] });
     });
 }
 
