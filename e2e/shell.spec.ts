@@ -125,6 +125,24 @@ test('picks up changes made elsewhere within 90 seconds', async ({ dashboard, pa
     await expect(page.locator('.s-count')).toHaveText('22 to get');
 });
 
+test('reloads itself when a poll finds a new deploy', async ({ dashboard, page }) => {
+    await dashboard.open();
+    await page.evaluate(() => ((window as { beforeDeploy?: boolean }).beforeDeploy = true));
+    await page.route('/', (route) =>
+        route.request().headers()['x-inertia']
+            ? route.fulfill({
+                  status: 409,
+                  headers: { 'x-inertia-location': page.url(), 'x-inertia-version': 'a-new-deploy' },
+              })
+            : route.fallback(),
+    );
+
+    const reloaded = page.waitForEvent('load', { timeout: 5_000 });
+    await dashboard.advance(91_000);
+    await reloaded;
+    expect(await page.evaluate(() => (window as { beforeDeploy?: boolean }).beforeDeploy)).toBeUndefined();
+});
+
 test('sets the time zone cookie from the browser on a first visit', async ({ dashboard, page, context }) => {
     await context.clearCookies();
     await dashboard.open();

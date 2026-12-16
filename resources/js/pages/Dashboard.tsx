@@ -1,4 +1,4 @@
-import { usePoll } from '@inertiajs/react';
+import { router, usePoll } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import Ambient from '@/components/Ambient';
@@ -61,6 +61,7 @@ export default function Dashboard(props: DashboardProps) {
     const stage = useStageFit();
 
     usePoll(POLL_INTERVAL, { preserveUrl: true });
+    useReloadOnDeploy();
     useIdle(demoState.fastIdle);
     useKeyboardShortcuts();
     useDailyReload();
@@ -224,6 +225,20 @@ function useKeyboardShortcuts() {
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
     }, []);
+}
+
+/**
+ * Reload when a poll finds a new deploy. Inertia skips the reload for background requests like polls,
+ * which would leave the frame on the old page and its old data until someone reloads it.
+ */
+function useReloadOnDeploy() {
+    useEffect(
+        () =>
+            router.on('location', (event) => {
+                if (event.detail.versionChange) location.reload();
+            }),
+        [],
+    );
 }
 
 /** Reload once a day at 3 AM to shed slow leaks; the frame runs for weeks unattended. */
