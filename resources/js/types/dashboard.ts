@@ -111,14 +111,14 @@ export type HomeControl = {
 export type Camera = HomeControl['cameras'][number];
 export type Scene = HomeControl['scenes'][number];
 
-export type Condition = 'sun' | 'moon' | 'partly' | 'cloud' | 'rain';
+export type Condition = 'sun' | 'moon' | 'partly' | 'cloud' | 'rain' | 'snow';
 
 export type Forecast = {
     high: number;
     low: number;
     feelsLike: number;
     humidity: number;
-    windKph: number;
+    windMph: number;
     hourly: { hour: number; temperature: number; condition: Condition; precipitationChance: number }[];
 };
 

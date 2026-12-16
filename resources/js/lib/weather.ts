@@ -10,7 +10,11 @@ const LABELS: Record<Condition, string> = {
     partly: 'Partly cloudy',
     cloud: 'Overcast',
     rain: 'Rain',
+    snow: 'Snow',
 };
+
+/** Below this (°F), dry weather still calls for a jacket. */
+const COOL = 54;
 
 export type CurrentWeather = {
     temperature: number;
@@ -40,17 +44,20 @@ export function currentWeather(forecast: Forecast, events: ScheduledEvent[]): Cu
 
     let summary: string;
     let advice: string;
+    const snow = rainAt > -1 && hours[rainAt].condition === 'snow';
+    const falling = snow ? 'Snow' : 'Rain';
     if (rainAt === at) {
         let stop = at;
         while (stop < 24 && wet(stop)) stop++;
-        summary = `Rain until ${clock(stop)}`;
-        advice = 'Umbrella weather';
+        summary = `${falling} until ${clock(stop)}`;
+        advice = snow ? 'Boots and a warm coat' : 'Umbrella weather';
     } else if (rainAt > -1) {
-        summary = `Rain from ${clock(rainAt)}`;
+        summary = `${falling} from ${clock(rainAt)}`;
         const soccer = timedOn(events, current).find((event) => /soccer/i.test(event.title) && event.start > current);
-        advice = soccer ? 'Pack a rain jacket for soccer' : 'Grab a rain jacket';
+        const jacket = snow ? 'a warm coat' : 'a rain jacket';
+        advice = soccer ? `Pack ${jacket} for soccer` : `Grab ${jacket}`;
     } else {
-        const cool = hours[at].temperature < 12;
+        const cool = hours[at].temperature < COOL;
         summary = cool ? 'Clear and cool' : 'Dry all day';
         advice = cool ? 'Jacket weather' : 'Light layers';
     }

@@ -24,6 +24,8 @@ pub fn configure() -> ApplicationBuilder {
             ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
+            ("WEATHER_LATITUDE", ""),
+            ("WEATHER_LONGITUDE", ""),
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()

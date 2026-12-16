@@ -9,7 +9,7 @@ use crate::dashboard::{Today, agents, people, photos, weather};
 
 pub async fn show(request: Request) -> laravel::Result<Page> {
     let today = Today::for_request(&request);
-    let (calendar_today, photos_today) = (today.clone(), today);
+    let (calendar_today, weather_today, photos_today) = (today.clone(), today.clone(), today);
 
     Ok(inertia::render(
         "Dashboard",
@@ -19,7 +19,7 @@ pub async fn show(request: Request) -> laravel::Result<Page> {
             chores => inertia::lazy(async || laravel::resolve::<Chores>().await?.board().await),
             groceries => inertia::lazy(async || laravel::resolve::<Groceries>().await?.list().await),
             homeControl => inertia::lazy(async || laravel::resolve::<Home>().await?.snapshot().await),
-            weather => inertia::lazy(async || weather::forecast().await),
+            weather => inertia::lazy(async move || weather::forecast(&weather_today).await),
             photos => inertia::lazy(async move || photos::library(&photos_today).await),
             agents => inertia::lazy(async || agents::usage().await),
         },

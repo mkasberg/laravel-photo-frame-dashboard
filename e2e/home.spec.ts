@@ -44,6 +44,8 @@ test('each lane lists what is left of the day for that person', async ({ page })
 });
 
 test('the weather says what to expect', async ({ page }) => {
+    await expect(page.locator('.h-wx-temp')).toHaveText('59°');
+    await expect(page.locator('.h-wx-meta')).toContainText('H 63° L 46°');
     await expect(page.locator('.h-wx-say')).toContainText('Rain from 4 PM.');
     await expect(page.locator('.h-hr')).toHaveCount(7);
 });

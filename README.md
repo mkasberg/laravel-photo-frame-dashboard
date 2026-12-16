@@ -52,6 +52,10 @@ so it works out of the box; the fun part is replacing that with your own life.
 Each area's data lives in one module in `src/dashboard/`. Swap its sample data for an API call (made
 on the server, so keys never reach the frame) or a database model; the screens don't change.
 
+**Weather** is already real: set `WEATHER_LATITUDE` and `WEATHER_LONGITUDE` (in `.env`, or in
+`compose.yaml`'s `environment`) and the server fetches the forecast from [Open-Meteo](https://open-meteo.com)
+(free, no key) at most every 15 minutes, in °F and mph. Without them it shows sample weather.
+
 ## Run it on your homelab
 
 It's one Docker image, built from source, that listens on port 8000. Its only state is the `/app/storage`
@@ -73,6 +77,7 @@ URL, e.g. `build: https://github.com/<you>/<your-fork>.git#main`.
 **`npm run deploy`** pushes your committed code to a Docker host over SSH (yours must be in its
 `docker` group), builds the image there, and runs it as a Dockge stack (`/opt/stacks/home-hq`). Put
 `DEPLOY_HOST=user@<host>` (and optionally `DEPLOY_PORT`, default 8000) in your `.env`, which git ignores.
+It passes your `WEATHER_*` settings on to the stack.
 
 **Dokku** builds the `Dockerfile` on `git push`:
 

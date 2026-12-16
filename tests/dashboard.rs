@@ -42,19 +42,19 @@ async fn the_forecast_has_an_entry_for_each_hour(app: Application) {
     app.get("/")
         .await
         .assert_inertia()
-        .equals("weather.high", 17)
-        .equals("weather.low", 8)
-        .equals("weather.feelsLike", -2)
+        .equals("weather.high", 63)
+        .equals("weather.low", 46)
+        .equals("weather.feelsLike", 28)
         .equals("weather.humidity", 71)
-        .equals("weather.windKph", 18)
+        .equals("weather.windMph", 11)
         .has_count("weather.hourly", 24)
         .equals(
             "weather.hourly.0",
-            json!({ "hour": 0, "temperature": 9, "condition": "moon", "precipitationChance": 0 }),
+            json!({ "hour": 0, "temperature": 48, "condition": "moon", "precipitationChance": 0 }),
         )
         .equals(
             "weather.hourly.17",
-            json!({ "hour": 17, "temperature": 13, "condition": "rain", "precipitationChance": 90 }),
+            json!({ "hour": 17, "temperature": 55, "condition": "rain", "precipitationChance": 90 }),
         );
 }
 

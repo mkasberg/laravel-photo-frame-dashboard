@@ -9,13 +9,15 @@
 #   DEPLOY_URL=http://host:8000     (address you open it at; defaults to DEPLOY_HOST and DEPLOY_PORT)
 #   DEPLOY_STACK=home-hq            (stack name in Dockge)
 #   DEPLOY_STACKS=/opt/stacks       (Dockge's stacks directory)
+# and passes on the dashboard's own settings, when set:
+#   WEATHER_LATITUDE, WEATHER_LONGITUDE (see .env.example)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 if [ -f .env ]; then
     while IFS='=' read -r key value; do
         [ -z "${!key:-}" ] && export "$key=$value"
-    done < <(grep -E '^DEPLOY_[A-Z_]+=' .env)
+    done < <(grep -E '^(DEPLOY|WEATHER)_[A-Z_]+=' .env)
 fi
 
 : "${DEPLOY_HOST:?Set DEPLOY_HOST (e.g. user@192.168.0.50) in the environment or .env}"
@@ -25,6 +27,11 @@ stacks=${DEPLOY_STACKS:-/opt/stacks}
 url=${DEPLOY_URL:-http://${DEPLOY_HOST#*@}:$port}
 image="$stack:latest"
 revision=$(git rev-parse --short HEAD)
+
+settings=""
+for key in WEATHER_LATITUDE WEATHER_LONGITUDE; do
+    if [ -n "${!key:-}" ]; then settings+=$'\n'"            $key: '${!key}'"; fi
+done
 
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "Note: uncommitted changes are not deployed; deploying $revision." >&2
@@ -49,7 +56,7 @@ services:
             - '$port:8000'
         environment:
             # Requests for any other host get 400 Bad Request.
-            APP_URL: $url
+            APP_URL: $url$settings
         volumes:
             - storage:/app/storage
 
