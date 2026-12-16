@@ -387,6 +387,8 @@
 .h-rings {
     display: flex;
     justify-content: space-between;
+    /* Chrome 106 doesn't stretch a flex child of a <button> across it */
+    width: 100%;
 }
 .h-ring {
     position: relative;
