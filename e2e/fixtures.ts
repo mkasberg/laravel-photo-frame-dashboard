@@ -141,6 +141,7 @@ async function startServer(now: string): Promise<{ process: ChildProcess; url: s
     child.stdout?.on('data', collect);
     child.stderr?.on('data', collect);
 
+    // A server that never got ready must not outlive the test.
     const url = await new Promise<string>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error(`The server didn't start:\n${output}`)), 10_000);
         const check = () => {
@@ -152,6 +153,9 @@ async function startServer(now: string): Promise<{ process: ChildProcess; url: s
         child.stdout?.on('data', check);
         child.stderr?.on('data', check);
         child.once('exit', (code) => reject(new Error(`The server exited (${code}):\n${output}`)));
+    }).catch((error: unknown) => {
+        child.kill('SIGKILL');
+        throw error;
     });
 
     return { process: child, url, output: () => output };
