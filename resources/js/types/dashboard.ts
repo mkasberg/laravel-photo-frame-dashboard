@@ -108,6 +108,9 @@ export type HomeControl = {
     scenes: { id: string; name: string; icon: string; settings: { device: string; value: number }[] }[];
 };
 
+export type Camera = HomeControl['cameras'][number];
+export type Scene = HomeControl['scenes'][number];
+
 export type Condition = 'sun' | 'moon' | 'partly' | 'cloud' | 'rain';
 
 export type Forecast = {

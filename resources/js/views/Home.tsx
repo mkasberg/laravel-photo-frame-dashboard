@@ -6,6 +6,7 @@ import { openEventSheet } from '@/components/EventSheet';
 import Icon from '@/components/Icon';
 import Ring from '@/components/Ring';
 import Slideshow from '@/components/Slideshow';
+import { currentRoutine } from '@/lib/chores';
 import { now, useHour, useMinute, ViewActive } from '@/lib/clock';
 import { addDays, minutes, month, period, time, timeRange, weekday } from '@/lib/format';
 import { personIn, personStyle, useHousehold } from '@/lib/household';
@@ -13,7 +14,7 @@ import { eventColor, isFamilyEvent, leaveBy, nextEvent, timedOn, type ScheduledE
 import { go } from '@/lib/shell';
 import { photoMeta, type Slide } from '@/lib/slides';
 import { currentWeather, hourlyWeather } from '@/lib/weather';
-import type { ChoreBoard, Forecast, GroceryList, HomeControl, Photo, Routine } from '@/types/dashboard';
+import type { ChoreBoard, Forecast, GroceryList, HomeControl, Photo } from '@/types/dashboard';
 
 type Props = {
     events: ScheduledEvent[];
@@ -84,13 +85,6 @@ export default memo(function Home({ events, weather, chores, groceries, homeCont
         </div>
     );
 });
-
-/** The routine that covers the current hour (the last one late at night). */
-export function currentRoutine(routines: Routine[], hour: number): Routine {
-    return (
-        routines.find((routine) => hour >= routine.fromHour && hour < routine.toHour) ?? routines[routines.length - 1]
-    );
-}
 
 function Clock() {
     useMinute();

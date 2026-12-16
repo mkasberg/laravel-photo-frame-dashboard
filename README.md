@@ -1,38 +1,76 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Home HQ for Laravel Rust
 
-## About Laravel
+A family dashboard for a wall-mounted Android photo frame: today's schedule, chores, the shared
+grocery list, home controls, photos and more, built for a 1280×800 touch screen.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+This is a port of **[Wes Bos's photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard)**,
+which shows how to unlock cheap Android photo frames and run your own dashboard on them. The design,
+the sample household and the frame research are his work, used under the MIT license. Go read his
+project first: everything about getting a frame ready (ADB, root, the kiosk app) lives there.
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+![Home HQ's Today screen](docs/screenshot.png)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## What's different here
 
-## Learning Laravel
+The original demo is a static page with its data baked into the browser. This port moves the data
+behind a real server, built with [Laravel for Rust](https://laravel.com/rust):
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+- **A functional server for the data.** Every list, event, chore and device lives on the server and
+  every tap is a real request. Swap the sample data for an API (fetched and translated server-side,
+  so keys never reach the frame) or a database model without touching the page.
+- **Works great with agents.** The server is small, typed and conventional: one Rust module per
+  domain in `src/dashboard/`, thin handlers, validated input, and feature tests for every endpoint.
+  Point a coding agent at it and ask for "my real calendar" or "chores from our database"; the
+  structure tells it where things go, and `cargo test` tells it when it's done.
+- **The page stays current.** It refreshes its data every 90 seconds, shows changes instantly, and
+  rolls them back if the server says no.
+- **Ships as one Docker image.** Build from source and run it on Dockge, a NAS or any Docker host.
 
-## Contributing
+The frontend is React + TypeScript with [Inertia](https://inertiajs.com), keeping the original's look
+and plain CSS. It still targets the frames' old WebView (Chrome 106): no newer JavaScript or CSS
+features, no third-party CDNs, and it runs over plain HTTP by IP.
 
-We welcome bug reports and feature ideas as [issues](https://github.com/laravel/rust/issues). This repository doesn't accept pull requests from outside contributors. Instead, once the Laravel team approves an issue, an agent makes the change and opens the pull request. To learn what makes a good issue and what happens after you open one, check out the [contribution guide](CONTRIBUTING.md).
+## Run it
 
-## Code of Conduct
+With Docker (or Dockge, pointing a stack at this repo's `compose.yaml`):
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```sh
+docker compose up -d --build
+```
 
-## Security Vulnerabilities
+Then open `http://<host>:8000/`. Data lives in the `storage` volume; the sample data resets when the
+container restarts. To show it on a frame, save that URL in the kiosk app (see the original
+project's `dashboard/kiosk/README.md`).
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+## Develop
+
+You need Rust 1.99+ and Node 24.
+
+```sh
+cp .env.example .env
+cargo run -- key:generate
+npm ci
+cargo run -- migrate
+npm run dev           # Vite, in one terminal
+cargo run -- serve    # the server, in another: http://127.0.0.1:8000
+```
+
+Checks: `cargo test`, `cargo clippy --all-targets`, `npm run types:check`, `npm run check`.
+
+## Where things live
+
+| Path | What |
+| --- | --- |
+| `src/dashboard/` | The data, one module per domain (calendar, chores, groceries, home, photos, weather, agents, people). Start here to plug in real data. |
+| `src/http/handlers/`, `src/routes/web.rs` | The endpoints the page calls to change things. |
+| `tests/` | Feature tests for every endpoint and the dashboard props. |
+| `resources/js/pages/Dashboard.tsx` | The single page: the sidebar, the views, idle, ambient and night modes. |
+| `resources/js/views/` | One component per screen. |
+| `resources/css/` | The original's plain CSS. |
+
+Hold the clock in the sidebar (or press **D**) for demo controls: time of day, ambient and night
+modes, a busy calendar, and doorbell and leak alerts.
 
 ## License
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT. The original design and sample data are © Wes Bos; see [LICENSE](LICENSE).

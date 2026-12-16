@@ -2,18 +2,36 @@
 
 This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
 
+## This App: Home HQ
+
+A family dashboard for a 1280×800 Android photo frame, ported from Wes Bos's photo-frame-dashboard. No sign-in; one household.
+
+- **Data** lives in `src/dashboard/`, one module per domain. Mutable domains are `#[singleton]` services holding sample data in memory (it resets on restart); read-only ones are plain async functions. Keep their async, `Result`-returning signatures when swapping in an API client or a model, so handlers and tests don't change.
+- **The page** is a single Inertia page, `resources/js/pages/Dashboard.tsx`, whose props are one lazy prop per domain (`src/http/handlers/dashboard.rs`). Views live in `resources/js/views/`, switch client-side, and receive their domain's props. The page polls every 90 seconds.
+- **Changes** go through `save()` in `resources/js/lib/visit.ts`: an Inertia visit that reloads only the touched prop, with an optimistic update. Endpoints redirect back. Keep `resources/js/types/dashboard.ts` in step with the Rust serde output.
+- **Time zone** comes from the browser's `tz` cookie (set in `resources/views/app.html`), falling back to `APP_TIMEZONE`. Use `Today::for_request` for day-relative data.
+
+### The frame's browser (hard limits)
+
+Android System WebView 106 on a slow CPU with ~1 GB RAM, served over plain HTTP by IP.
+
+- No JavaScript newer than Chrome 106 and no CSS it lacks: no nesting, `:has()`, `oklch()`, `color-mix()`, `dvh`, or 4/8-digit hex colours. Plain CSS only (no Tailwind) in `resources/css/`.
+- No third-party CDNs or fonts, no `alert()`/`confirm()`, no infinite animations.
+- Re-render as little as possible: hidden views must not tick (`ViewActive`, `useMinute`/`useHour` in small components) or force layout.
+- After frontend changes, run `npm run build` and grep `public/build/assets` for features newer than Chrome 106.
+
 ## Project Layout
 
 - `src/app.rs` — Application configuration (`Application::configure()`), migrations, auth, routing, and middleware.
-- `src/routes/` — Route definitions (`web.rs`, `api.rs`, `channels.rs`).
+- `src/routes/` — Route definitions (`web.rs`).
+- `src/dashboard/` — The dashboard's data, one module per domain.
 - `src/http/handlers/` — Request handlers organized by resource.
 - `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
-- `src/models/` — Database models and factories.
 - `src/config/` — Application configuration structs.
-- `src/console/` — Console commands.
-- `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
+- `resources/js/views/`, `components/`, `lib/` — The dashboard's screens, shared components and client logic.
+- `Dockerfile`, `compose.yaml` — The production image, built from source.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
 ## Commands

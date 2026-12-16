@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Ambient from '@/components/Ambient';
 import Banners from '@/components/Banners';
 import DemoDrawer from '@/components/DemoDrawer';
+import Diag from '@/components/Diag';
 import Night from '@/components/Night';
 import Rail from '@/components/Rail';
 import SheetLayer from '@/components/SheetLayer';
@@ -29,8 +30,12 @@ import {
 } from '@/lib/shell';
 import { useStore } from '@/lib/store';
 import type { DashboardProps } from '@/types/dashboard';
+import Agents from '@/views/Agents';
+import Calendar from '@/views/Calendar';
+import Chores from '@/views/Chores';
+import Control from '@/views/Control';
 import Home from '@/views/Home';
-import Placeholder from '@/views/Placeholder';
+import Photos from '@/views/Photos';
 import Shopping from '@/views/Shopping';
 
 const POLL_INTERVAL = 90_000;
@@ -43,6 +48,7 @@ export default function Dashboard(props: DashboardProps) {
     const homeControl = useStable(props.homeControl);
     const weather = useStable(props.weather);
     const photos = useStable(props.photos);
+    const agents = useStable(props.agents);
 
     const current = useStore(view);
     const displayMode = useStore(mode);
@@ -97,12 +103,12 @@ export default function Dashboard(props: DashboardProps) {
                             photos={photos}
                         />,
                     )}
-                    {slot('calendar', <Placeholder name="Calendar" />)}
-                    {slot('tasks', <Placeholder name="Chores" />)}
+                    {slot('calendar', <Calendar events={events} />)}
+                    {slot('tasks', <Chores chores={chores} />)}
                     {slot('shopping', <Shopping groceries={groceries} />)}
-                    {slot('photos', <Placeholder name="Photos" />, true)}
-                    {slot('control', <Placeholder name="Home" />)}
-                    {slot('agents', <Placeholder name="Agents" />)}
+                    {slot('photos', <Photos photos={photos} />, true)}
+                    {slot('control', <Control homeControl={homeControl} />)}
+                    {slot('agents', <Agents agents={agents} />)}
                     <Banners />
                 </main>
                 <Toasts />
@@ -110,7 +116,8 @@ export default function Dashboard(props: DashboardProps) {
                 <TakeoverLayer />
                 <Ambient active={displayMode === 'ambient'} photos={photos} events={events} weather={weather} />
                 <Night active={displayMode === 'night'} events={events} weather={weather} />
-                <DemoDrawer />
+                <DemoDrawer doorCamera={homeControl.cameras[0]} />
+                <Diag />
             </div>
         </HouseholdContext.Provider>
     );

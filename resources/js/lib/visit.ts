@@ -13,6 +13,8 @@ type SaveOptions = {
     /** Applied to the page's props at once and rolled back if the server refuses the change. */
     optimistic?: (props: DashboardProps) => Partial<DashboardProps> | void;
     onSuccess?: () => void;
+    /** Runs once the request ends, whether it worked or not. */
+    onFinish?: () => void;
 };
 
 /**
@@ -29,6 +31,7 @@ export function save(method: Method, url: string, props: PropName | PropName[], 
         showProgress: false,
         optimistic: options.optimistic as ((props: unknown) => Partial<unknown> | void) | undefined,
         onSuccess: () => options.onSuccess?.(),
+        onFinish: () => options.onFinish?.(),
         onError: (errors) => {
             const message = Object.values(errors)[0];
             toast(typeof message === 'string' ? message : "That didn't work · try again", {

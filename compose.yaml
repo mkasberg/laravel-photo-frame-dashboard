@@ -1,0 +1,20 @@
+# Runs Home HQ from this checkout. Dockge (or plain `docker compose up -d`) builds the image from source.
+# To build straight from GitHub without a checkout, replace `build: .` with the repository URL, e.g.
+#   build: https://github.com/<owner>/<repo>.git#main
+services:
+    home-hq:
+        build: .
+        restart: unless-stopped
+        ports:
+            - '8000:8000'
+        environment:
+            # Fallback time zone for browsers that don't report one.
+            APP_TIMEZONE: America/New_York
+            # Optional: set your own key (`docker compose run --rm home-hq home-hq key:generate --show`).
+            # Without one, a key is generated on first start and kept in the volume.
+            # APP_KEY: base64:...
+        volumes:
+            - storage:/app/storage
+
+volumes:
+    storage:

@@ -495,3 +495,14 @@
 .is-pulse {
     box-shadow: 0 0 0 6px var(--warm);
 }
+
+/* media volume */
+.hc-media {
+    flex-wrap: wrap;
+}
+.np-volume {
+    flex-basis: 100%;
+    height: 32px;
+    margin: 0;
+    accent-color: var(--ink);
+}
