@@ -22,6 +22,16 @@ use crate::config::Dashboard;
 /// The cookie the page sets with the browser's IANA time zone.
 pub const TIMEZONE_COOKIE: &str = "tz";
 
+/// The current time: `laravel::now()`, unless `DASHBOARD_NOW` pins it.
+pub fn now() -> Timestamp {
+    laravel::config()
+        .section::<Dashboard>()
+        .now
+        .as_deref()
+        .map(|pinned| pinned.parse().expect("DASHBOARD_NOW is an RFC 3339 instant"))
+        .unwrap_or_else(|| laravel::now().timestamp())
+}
+
 /// Today's date in the household's time zone, for laying out day-relative data.
 #[derive(Debug, Clone)]
 pub struct Today {
@@ -42,7 +52,7 @@ impl Today {
     }
 
     pub fn in_timezone(timezone: TimeZone) -> Self {
-        let date = laravel::now().timestamp().to_zoned_datetime(timezone.clone()).date();
+        let date = now().to_zoned_datetime(timezone.clone()).date();
 
         Self { timezone, date }
     }

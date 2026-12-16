@@ -1,6 +1,9 @@
 {
     "compilerOptions": {
-        "target": "ESNext",
+        "target": "ES2022",
+        // The photo frame runs Chrome 106: type-check against the APIs it has, so newer ones
+        // (Array.prototype.toSorted, Object.groupBy, Set methods, ...) fail the build here.
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
         "module": "ESNext",
         "moduleResolution": "bundler",
         "jsx": "react-jsx",
@@ -15,5 +18,11 @@
             "@/*": ["./resources/js/*"]
         }
     },
-    "include": ["resources/js/**/*.ts", "resources/js/**/*.tsx", "vite.config.ts"]
+    "include": [
+        "resources/js/**/*.ts",
+        "resources/js/**/*.tsx",
+        "vite.config.ts",
+        "e2e/**/*.ts",
+        "playwright.config.ts"
+    ]
 }

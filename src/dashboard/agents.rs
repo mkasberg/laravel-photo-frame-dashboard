@@ -47,7 +47,7 @@ const WEEK: u32 = 10080;
 const MONTH: u32 = 43200;
 
 pub async fn usage() -> laravel::Result<Vec<Agent>> {
-    let now = laravel::now().timestamp();
+    let now = super::now();
     let meter = |label: &str, window_minutes: u32, used_percent: u8, minutes_left: i64, detail: Option<&str>| Meter {
         label: label.to_owned(),
         window_minutes,

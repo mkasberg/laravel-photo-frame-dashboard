@@ -1,0 +1,83 @@
+import { expect, test, type Dashboard } from './fixtures';
+
+/** Lets page time pass in steps with a touch between them, so idle doesn't take the screen away. */
+async function stayAwake(dashboard: Dashboard, ms: number) {
+    for (let left = ms; left > 0; left -= 50_000) {
+        await dashboard.page.locator('.home').dispatchEvent('pointerdown');
+        await dashboard.advance(Math.min(left, 50_000));
+    }
+}
+
+test.beforeEach(async ({ dashboard }) => {
+    await dashboard.open();
+});
+
+test('the hero counts down to the next event and when to leave', async ({ page }) => {
+    const hero = page.locator('.h-hero');
+
+    await expect(hero.locator('.h-hero-title')).toHaveText('Piano lesson');
+    await expect(hero.locator('.h-hero-count')).toHaveText('27min');
+    await expect(hero.locator('.pill')).toHaveText('Leave in 15 min');
+});
+
+test('it is time to leave once the travel time runs out', async ({ dashboard, page }) => {
+    await stayAwake(dashboard, 16 * 60_000);
+
+    await expect(page.locator('.h-hero .pill--alert')).toHaveText('Leave now');
+    await expect(page.locator('.h-time')).toHaveText('3:34PM');
+});
+
+test('tapping the hero shows the event', async ({ dashboard, page }) => {
+    await page.locator('.h-hero').click();
+
+    await expect(dashboard.sheet.locator('h2')).toHaveText('Piano lesson');
+    await expect(dashboard.sheet).toContainText('Leave by 3:33 PM');
+    await expect(dashboard.sheet).toContainText("Ms. Park's Studio");
+});
+
+test('each lane lists what is left of the day for that person', async ({ page }) => {
+    const lane = (name: string) =>
+        page.locator('.h-lane').filter({ has: page.locator('.h-lane-head', { hasText: name }) });
+
+    await expect(lane('Skidmark').locator('.h-ev').first()).toContainText('3:45Piano lesson');
+    await expect(lane('Wes').locator('.h-ev')).toHaveCount(2);
+});
+
+test('the weather says what to expect', async ({ page }) => {
+    await expect(page.locator('.h-wx-say')).toContainText('Rain from 4 PM.');
+    await expect(page.locator('.h-hr')).toHaveCount(7);
+});
+
+test('tiles open their screens', async ({ dashboard, page }) => {
+    await page.locator('.h-shop').click();
+    await expect(page.locator('.rail-item.is-active')).toHaveText('Shopping');
+
+    await dashboard.go('Today');
+    await page.locator('.h-chores').click();
+    await expect(page.locator('.rail-item.is-active')).toHaveText('Chores');
+
+    await dashboard.go('Today');
+    await page.locator('.h-status').click();
+    await expect(page.locator('.rail-item.is-active')).toHaveText('Home');
+
+    await dashboard.go('Today');
+    await page.locator('.h-photo').click();
+    await expect(page.locator('.rail-item.is-active')).toHaveText('Photos');
+});
+
+test('the shopping tile follows the list', async ({ dashboard, page }) => {
+    await expect(page.locator('.h-shop .h-stat .num')).toHaveText('21');
+
+    await dashboard.go('Shopping');
+    await page.getByPlaceholder('Add an item…').fill('blueberries');
+    await page.getByPlaceholder('Add an item…').press('Enter');
+    await dashboard.go('Today');
+
+    await expect(page.locator('.h-shop .h-stat .num')).toHaveText('22');
+    await expect(page.locator('.h-recent li').first()).toHaveText('Blueberries');
+});
+
+test('the household shows who is home and who is on the way', async ({ page }) => {
+    await expect(page.locator('.h-who', { hasText: 'Wes' })).toContainText('ETA 12 min');
+    await expect(page.locator('.h-who.is-home')).toHaveCount(2);
+});

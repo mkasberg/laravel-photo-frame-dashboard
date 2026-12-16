@@ -151,3 +151,21 @@ async fn partial_reloads_only_compute_the_props_they_ask_for(app: Application) {
         .await
         .satisfies("photos", |photos: Vec<Value>| photos.len() == 20);
 }
+
+fn pinned_to_june_tenth() -> Application {
+    app::testing::configure()
+        .with_env("DASHBOARD_NOW", "2026-06-10T19:18:00Z")
+        .create()
+}
+
+#[laravel::test(app = pinned_to_june_tenth)]
+async fn dashboard_now_pins_the_day_the_data_is_laid_out_on(app: Application) {
+    app.get("/")
+        .await
+        .assert_inertia()
+        .satisfies("calendar.events", |events: Vec<Value>| {
+            events
+                .iter()
+                .any(|event| event["title"] == "Dentist" && event["start"] == "2026-06-10T16:00:00Z")
+        });
+}

@@ -18,7 +18,18 @@ Android System WebView 106 on a slow CPU with ~1 GB RAM, served over plain HTTP 
 - No JavaScript newer than Chrome 106 and no CSS it lacks: no nesting, `:has()`, `oklch()`, `color-mix()`, `dvh`, or 4/8-digit hex colours. Plain CSS only (no Tailwind) in `resources/css/`.
 - No third-party CDNs or fonts, no `alert()`/`confirm()`, no infinite animations.
 - Re-render as little as possible: hidden views must not tick (`ViewActive`, `useMinute`/`useHour` in small components) or force layout.
-- After frontend changes, run `npm run build` and grep `public/build/assets` for features newer than Chrome 106.
+- `npm run types:check` type-checks against ES2022 APIs only, and `npm run check:frame` (stylelint, then a scan of the built assets) catches CSS and output the frame lacks. Run it after `npm run build`.
+
+### Verify your work
+
+Lean on the end-to-end tests: they are the closest thing to the frame, and the fastest way to know a change works.
+
+- `cargo test` covers the server: data, validation, endpoints and props.
+- `npm run test:e2e` builds everything, then drives the real server and page in Chromium set up like the frame (1280×800 touch, New York time). Each test gets a fresh server, pinned to Wednesday June 10, 2026 at 3:18 PM (`DASHBOARD_NOW`), with the page's clock pinned to match and controlled by the test (`dashboard.advance(ms)`), so timers, idle and polling run instantly.
+- Add or update a spec in `e2e/` for every behaviour you change, using the helpers in `e2e/fixtures.ts`. Prove server changes with `dashboard.reload()`.
+- `e2e/screenshots.spec.ts` compares every screen with the approved pictures in `e2e/__screenshots__/`. After an intended visual change, look at the diff in `test-results/`, then approve it with `npm run test:e2e -- --update-snapshots`.
+- `e2e/performance.spec.ts` checks that hidden screens stay still and screen switches stay fast at 6× CPU throttling.
+- Before calling work done: `cargo test`, `cargo clippy --all-targets`, `npm run types:check`, `npm run check`, `npm run test:e2e`, `npm run check:frame`.
 
 ## Project Layout
 
@@ -33,6 +44,7 @@ Android System WebView 106 on a slow CPU with ~1 GB RAM, served over plain HTTP 
 - `resources/js/views/`, `components/`, `lib/` — The dashboard's screens, shared components and client logic.
 - `Dockerfile`, `compose.yaml` — The production image, built from source.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `e2e/` — Playwright end-to-end tests against the real server and built page.
 
 ## Commands
 
@@ -41,6 +53,8 @@ Android System WebView 106 on a slow CPU with ~1 GB RAM, served over plain HTTP 
 - Lint Rust: `cargo clippy --all-targets`
 - Format Rust: `cargo fmt`
 - Typecheck frontend: `npm run types:check`
+- End-to-end tests: `npm run test:e2e` (one file: `npm run test:e2e -- e2e/shopping.spec.ts`; skip the build when nothing changed: `E2E_SKIP_BUILD=1`)
+- Frame compatibility: `npm run check:frame` (after `npm run build`)
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
 

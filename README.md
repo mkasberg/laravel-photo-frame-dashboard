@@ -55,7 +55,20 @@ npm run dev           # Vite, in one terminal
 cargo run -- serve    # the server, in another: http://127.0.0.1:8000
 ```
 
-Checks: `cargo test`, `cargo clippy --all-targets`, `npm run types:check`, `npm run check`.
+## Test
+
+```sh
+cargo test             # the server: data, validation, endpoints
+npx playwright install chromium   # once
+npm run test:e2e       # the whole app, end to end
+npm run check:frame    # nothing the frame's old browser lacks (after npm run build)
+```
+
+The end-to-end tests run the real server and page in Chromium set up like a frame: 1280×800, touch,
+New York time, with both clocks pinned to the same Wednesday afternoon. Each test gets its own fresh
+server, so they run in parallel; the whole suite takes seconds. They also compare every screen with
+approved screenshots and check that the page stays fast on a slow CPU. It's the loop a coding agent
+uses to check its own work.
 
 ## Where things live
 
@@ -64,6 +77,7 @@ Checks: `cargo test`, `cargo clippy --all-targets`, `npm run types:check`, `npm 
 | `src/dashboard/` | The data, one module per domain (calendar, chores, groceries, home, photos, weather, agents, people). Start here to plug in real data. |
 | `src/http/handlers/`, `src/routes/web.rs` | The endpoints the page calls to change things. |
 | `tests/` | Feature tests for every endpoint and the dashboard props. |
+| `e2e/` | Playwright tests of every screen, with approved screenshots. |
 | `resources/js/pages/Dashboard.tsx` | The single page: the sidebar, the views, idle, ambient and night modes. |
 | `resources/js/views/` | One component per screen. |
 | `resources/css/` | The original's plain CSS. |
