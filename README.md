@@ -3,6 +3,9 @@
 A family dashboard for a wall-mounted Android photo frame: today's schedule, chores, the shared
 grocery list, home controls, photos and more, built for a 1280×800 touch screen.
 
+**It's a starting point, not a product.** Fork it, point your coding agent at it to make it yours
+(your calendar, your chores, your smart home), and run it on your own homelab.
+
 This is a port of **[Wes Bos's photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard)**,
 which shows how to unlock cheap Android photo frames and run your own dashboard on them. The design,
 the sample household and the frame research are his work, used under the MIT license. Go read his
@@ -24,23 +27,68 @@ behind a real server, built with [Laravel for Rust](https://laravel.com/rust):
   structure tells it where things go, and `cargo test` tells it when it's done.
 - **The page stays current.** It refreshes its data every 90 seconds, shows changes instantly, and
   rolls them back if the server says no.
-- **Ships as one Docker image.** Build from source and run it on Dockge, a NAS or any Docker host.
+- **Ships as one Docker image.** Build from source and run it on Dockge, a NAS, Dokku or any Docker host.
 
 The frontend is React + TypeScript with [Inertia](https://inertiajs.com), keeping the original's look
 and plain CSS. It still targets the frames' old WebView (Chrome 106): no newer JavaScript or CSS
 features, no third-party CDNs, and it runs over plain HTTP by IP.
 
-## Run it
+## Fork it!
 
-With Docker (or Dockge, pointing a stack at this repo's `compose.yaml`):
+This repo is meant to be forked and changed, a lot. It ships with the original demo's sample family
+so it works out of the box; the fun part is replacing that with your own life.
+
+1. **Fork** this repo on GitHub and clone your fork.
+2. **Hand it to your agent.** `AGENTS.md` tells coding agents how the app is laid out, the frame's
+   browser limits, and how to check their work. Ask for things like:
+   - "Replace the sample calendar with our Google Calendar, fetched on the server."
+   - "Keep the grocery list in the database instead of memory."
+   - "Show our Home Assistant lights on the Home screen."
+   - "Swap the sample family for ours: Alex, Sam and Robin."
+3. **Let the tests keep it honest.** `cargo test` and `npm run test:e2e` drive the real server and
+   page the way the frame does; the agent runs them to know its change works.
+4. **Deploy your fork** to your homelab (below) and point your frame at it.
+
+Each area's data lives in one module in `src/dashboard/`. Swap its sample data for an API call (made
+on the server, so keys never reach the frame) or a database model; the screens don't change.
+
+## Run it on your homelab
+
+It's one Docker image, built from source, that listens on port 8000. Its only state is the `/app/storage`
+volume (an SQLite database and the app key, generated on first start). Anything that runs a
+`Dockerfile` or a `compose.yaml` works.
+
+**Docker Compose** (on any machine with Docker):
 
 ```sh
+git clone https://github.com/<you>/<your-fork>.git && cd <your-fork>
 docker compose up -d --build
 ```
 
-Then open `http://<host>:8000/`. Data lives in the `storage` volume; the sample data resets when the
-container restarts. To show it on a frame, save that URL in the kiosk app (see the original
-project's `dashboard/kiosk/README.md`).
+**Dockge, Portainer, or a NAS** (Synology Container Manager, Unraid, TrueNAS): create a stack from
+`compose.yaml`. To build straight from your fork without a checkout, change `build: .` to your repo
+URL, e.g. `build: https://github.com/<you>/<your-fork>.git#main`.
+
+**Dokku** builds the `Dockerfile` on `git push`:
+
+```sh
+dokku apps:create home-hq
+dokku storage:ensure-directory home-hq
+sudo chown 10001:10001 /var/lib/dokku/data/storage/home-hq   # the image runs as uid 10001
+dokku storage:mount home-hq /var/lib/dokku/data/storage/home-hq:/app/storage
+dokku ports:set home-hq http:80:8000
+git remote add dokku dokku@<host>:home-hq && git push dokku main
+```
+
+**Without Docker:** build with `cargo build --release` and `npm ci && npm run build`, then run
+`target/release/home-hq migrate --force` and `target/release/home-hq serve` from the repo folder,
+with `APP_KEY` set (`home-hq key:generate --show`) and `SERVER_HOST=0.0.0.0`. Keep it running with
+systemd or similar.
+
+Then open `http://<host>:8000/`. The sample data lives in memory and resets when the server restarts.
+To show it on a frame, save that URL in the kiosk app (see the original project's
+`dashboard/kiosk/README.md`). Frames on old Android can't verify modern HTTPS certificates, so plain
+HTTP on your home network is the dependable choice.
 
 ## Develop
 
@@ -51,8 +99,7 @@ cp .env.example .env
 cargo run -- key:generate
 npm ci
 cargo run -- migrate
-npm run dev           # Vite, in one terminal
-cargo run -- serve    # the server, in another: http://127.0.0.1:8000
+npm run dev           # the server and Vite, reloading on changes: http://127.0.0.1:8000
 ```
 
 ## Test
