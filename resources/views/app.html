@@ -2,15 +2,36 @@
 <html lang="en">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600|instrument-serif:400,400i">
+        <meta name="viewport" content="width=1280, initial-scale=1, user-scalable=no">
+        <meta name="theme-color" content="#F2EEE6">
+        <title>Home HQ</title>
+        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="icon" href="/icon-192.png">
+        <script>
+            // The server lays out the day in the browser's time zone, read from this cookie. Set it before
+            // anything renders, and reload once if it was missing or stale.
+            (function () {
+                try {
+                    var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                    var match = document.cookie.match(/(?:^|; )tz=([^;]*)/);
+                    if (!zone || (match && decodeURIComponent(match[1]) === zone)) return;
+                    document.cookie = 'tz=' + encodeURIComponent(zone) + '; path=/; max-age=31536000; samesite=lax';
+                    if (!sessionStorage.getItem('hq-tz-reload')) {
+                        sessionStorage.setItem('hq-tz-reload', '1');
+                        location.reload();
+                    }
+                } catch (e) {}
+            })();
+            // Wall-display self-healing: if the app bundle failed to load (a stale page right after a deploy,
+            // or a network blip while Wi-Fi comes up), reload until it starts.
+            setTimeout(function () { if (!window.__homeHqStarted) location.reload(); }, 10000);
+        </script>
 
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
         {{ inertia_head }}
     </head>
-    <body class="antialiased">
+    <body>
         {{ inertia }}
     </body>
 </html>

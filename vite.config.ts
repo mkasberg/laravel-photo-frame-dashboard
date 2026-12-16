@@ -1,5 +1,4 @@
 import inertia from '@inertiajs/vite';
-import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
@@ -23,8 +22,13 @@ export default defineConfig(({ isSsrBuild }) => ({
         }),
         inertia(),
         react(),
-        tailwindcss(),
     ]),
+    // The photo frame runs Android System WebView 106. CSS targets Chrome 61 on purpose: that WebView
+    // rejects 4/8-digit hex colours, and a newer target lets the minifier produce them.
+    build: {
+        target: 'chrome106',
+        cssTarget: 'chrome61',
+    },
     ssr: isSsrBuild ? { noExternal: true } : undefined,
     server: {
         host: 'localhost',

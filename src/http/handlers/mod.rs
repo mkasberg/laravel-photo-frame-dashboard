@@ -1,1 +1,10 @@
-pub mod welcome;
+pub mod checked_groceries;
+pub mod chores;
+pub mod climate;
+pub mod dashboard;
+pub mod device_states;
+pub mod devices;
+pub mod events;
+pub mod groceries;
+pub mod media;
+pub mod scenes;
