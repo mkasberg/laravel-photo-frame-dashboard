@@ -6,6 +6,9 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 
 A family dashboard for a 1280×800 Android photo frame, ported from Wes Bos's photo-frame-dashboard. No sign-in; one household.
 
+- **Branches**: work on `main`. The public demo lives on the `demo` branch.
+- **This is a public repository.** Never commit private or secure information (API keys, tokens, passwords, personal details, home network addresses). Keep it in an ignored file such as `.env`, or in a secret, and read it from config.
+
 - **Data** lives in `src/dashboard/`, one module per domain. Mutable domains are `#[singleton]` services holding sample data in memory (it resets on restart); read-only ones are plain async functions. Keep their async, `Result`-returning signatures when swapping in an API client or a model, so handlers and tests don't change.
 - **The page** is a single Inertia page, `resources/js/pages/Dashboard.tsx`, whose props are one lazy prop per domain (`src/http/handlers/dashboard.rs`). Views live in `resources/js/views/`, switch client-side, and receive their domain's props. The page polls every 90 seconds.
 - **Changes** go through `save()` in `resources/js/lib/visit.ts`: an Inertia visit that reloads only the touched prop, with an optimistic update. Endpoints redirect back. Keep `resources/js/types/dashboard.ts` in step with the Rust serde output.
