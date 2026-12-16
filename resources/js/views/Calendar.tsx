@@ -48,8 +48,6 @@ export default memo(function Calendar({ events }: { events: ScheduledEvent[] }) 
     const [date, setDate] = useState(() => dayStart(now()));
     const scroller = useRef<HTMLDivElement>(null);
     const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
-    const latest = useRef(events);
-    latest.current = events;
     useMinute();
 
     // A wall panel: arriving at the calendar always means "today, by person".
@@ -81,6 +79,8 @@ export default memo(function Calendar({ events }: { events: ScheduledEvent[] }) 
     function pickMode(next: Mode) {
         setMode(next);
         if (next === 'month') setDate(new Date(date.getFullYear(), date.getMonth(), 1));
+        // Leaving this month's grid lands on today, not on the 1st the grid started from.
+        else if (mode === 'month' && date.getMonth() === now().getMonth()) setDate(dayStart(now()));
     }
 
     function openDay(day: Date) {
@@ -115,9 +115,16 @@ export default memo(function Calendar({ events }: { events: ScheduledEvent[] }) 
             notes: null,
         };
 
+        // Undo needs the server's id for the event, so an undo tapped before it answers waits for it.
+        let saved: CalendarEvent[] | null = null;
+        let undone = false;
         save('post', '/events', 'calendar', {
             data: { title: draft.title, people: draft.people, start: raw.start, end: raw.end },
             optimistic: (props) => ({ calendar: { ...props.calendar, events: props.calendar.events.concat(raw) } }),
+            onSuccess: (props) => {
+                saved = props.calendar.events;
+                if (undone) removeAdded(saved, raw);
+            },
         });
 
         openDay(dayStart(draft.start));
@@ -125,7 +132,13 @@ export default memo(function Calendar({ events }: { events: ScheduledEvent[] }) 
             <>
                 Added <b>{draft.title}</b> · {relativeDay(draft.start)} {time(draft.start)}
             </>,
-            { icon: 'calendar', undo: () => removeAdded(latest.current, raw) },
+            {
+                icon: 'calendar',
+                undo: () => {
+                    undone = true;
+                    if (saved) removeAdded(saved, raw);
+                },
+            },
         );
     }
 
@@ -876,13 +889,11 @@ function AddSheet({ onAdd }: { onAdd: (draft: Draft) => void }) {
     );
 }
 
-/** Undo for an added event. The server names it after the optimistic copy is replaced, so find the newest match. */
-function removeAdded(events: ScheduledEvent[], added: CalendarEvent): void {
+/** Undo for an added event: the newest event the server added with the same title and start. */
+function removeAdded(events: CalendarEvent[], added: CalendarEvent): void {
+    const start = Date.parse(added.start);
     const match = events
-        .filter(
-            (event) =>
-                /^a\d+$/.test(event.id) && event.title === added.title && event.start.toISOString() === added.start,
-        )
+        .filter((event) => /^a\d+$/.test(event.id) && event.title === added.title && Date.parse(event.start) === start)
         .sort((a, b) => Number(b.id.slice(1)) - Number(a.id.slice(1)))[0];
     if (!match) return;
 

@@ -60,7 +60,7 @@ export default function Dashboard(props: DashboardProps) {
     const mounted = usePrebuild(current);
     const stage = useStageFit();
 
-    usePoll(POLL_INTERVAL);
+    usePoll(POLL_INTERVAL, { preserveUrl: true });
     useIdle(demoState.fastIdle);
     useKeyboardShortcuts();
     useDailyReload();

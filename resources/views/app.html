@@ -14,8 +14,9 @@
                 try {
                     var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
                     var match = document.cookie.match(/(?:^|; )tz=([^;]*)/);
-                    if (!zone || (match && decodeURIComponent(match[1]) === zone)) return;
-                    document.cookie = 'tz=' + encodeURIComponent(zone) + '; path=/; max-age=31536000; samesite=lax';
+                    if (!zone || (match && match[1] === zone)) return;
+                    // Raw, not URL-encoded: zone names are cookie-safe, and the server reads the value as is.
+                    document.cookie = 'tz=' + zone + '; path=/; max-age=31536000; samesite=lax';
                     if (!sessionStorage.getItem('hq-tz-reload')) {
                         sessionStorage.setItem('hq-tz-reload', '1');
                         location.reload();

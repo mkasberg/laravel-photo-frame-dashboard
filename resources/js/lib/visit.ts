@@ -12,7 +12,8 @@ type SaveOptions = {
     data?: Record<string, unknown>;
     /** Applied to the page's props at once and rolled back if the server refuses the change. */
     optimistic?: (props: DashboardProps) => Partial<DashboardProps> | void;
-    onSuccess?: () => void;
+    /** Runs with the page's props once the server has accepted the change. */
+    onSuccess?: (props: DashboardProps) => void;
     /** Runs once the request ends, whether it worked or not. */
     onFinish?: () => void;
 };
@@ -28,9 +29,11 @@ export function save(method: Method, url: string, props: PropName | PropName[], 
         only: Array.isArray(props) ? props : [props],
         preserveScroll: true,
         preserveState: true,
+        // Keep the #view in the URL, so a reload returns to the screen that was open.
+        preserveUrl: true,
         showProgress: false,
         optimistic: options.optimistic as ((props: unknown) => Partial<unknown> | void) | undefined,
-        onSuccess: () => options.onSuccess?.(),
+        onSuccess: (page) => options.onSuccess?.(page.props as unknown as DashboardProps),
         onFinish: () => options.onFinish?.(),
         onError: (errors) => {
             const message = Object.values(errors)[0];
