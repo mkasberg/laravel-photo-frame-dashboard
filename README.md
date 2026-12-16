@@ -56,7 +56,8 @@ on the server, so keys never reach the frame) or a database model; the screens d
 
 It's one Docker image, built from source, that listens on port 8000. Its only state is the `/app/storage`
 volume (an SQLite database and the app key, generated on first start). Anything that runs a
-`Dockerfile` or a `compose.yaml` works.
+`Dockerfile` or a `compose.yaml` works. Set `APP_URL` in `compose.yaml` to the address you'll open it
+at (e.g. `http://192.168.0.50:8000`): it answers only requests for that host.
 
 **Docker Compose** (on any machine with Docker):
 

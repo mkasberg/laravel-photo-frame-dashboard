@@ -6,6 +6,7 @@
 # Configure in the environment or in .env (which is git-ignored, so your home network stays private):
 #   DEPLOY_HOST=user@192.168.0.50   (required)
 #   DEPLOY_PORT=8000                (port the dashboard is served on)
+#   DEPLOY_URL=http://host:8000     (address you open it at; defaults to DEPLOY_HOST and DEPLOY_PORT)
 #   DEPLOY_STACK=home-hq            (stack name in Dockge)
 #   DEPLOY_STACKS=/opt/stacks       (Dockge's stacks directory)
 set -euo pipefail
@@ -21,6 +22,7 @@ fi
 port=${DEPLOY_PORT:-8000}
 stack=${DEPLOY_STACK:-home-hq}
 stacks=${DEPLOY_STACKS:-/opt/stacks}
+url=${DEPLOY_URL:-http://${DEPLOY_HOST#*@}:$port}
 image="$stack:latest"
 revision=$(git rev-parse --short HEAD)
 
@@ -45,6 +47,9 @@ services:
         restart: unless-stopped
         ports:
             - '$port:8000'
+        environment:
+            # Requests for any other host get 400 Bad Request.
+            APP_URL: $url
         volumes:
             - storage:/app/storage
 
@@ -53,4 +58,4 @@ volumes:
 YAML
 
 ssh "$DEPLOY_HOST" "cd $stacks/$stack && docker compose up -d --remove-orphans"
-echo "Deployed $revision: http://${DEPLOY_HOST#*@}:$port/"
+echo "Deployed $revision: $url/"
