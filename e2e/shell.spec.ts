@@ -15,9 +15,6 @@ test('the sidebar switches screens and remembers which one in the URL', async ({
     await expect(page.locator('.rail-item.is-active')).toHaveText('Shopping');
     await expect(dashboard.view.locator('.shop')).toBeVisible();
     expect(new URL(page.url()).hash).toBe('#shopping');
-
-    await dashboard.go('Chores');
-    expect(new URL(page.url()).hash).toBe('#tasks');
 });
 
 test('a link to a screen opens it', async ({ dashboard, page }) => {
@@ -29,7 +26,7 @@ test('a link to a screen opens it', async ({ dashboard, page }) => {
 test('number keys switch screens', async ({ dashboard, page }) => {
     await dashboard.open();
 
-    await page.keyboard.press('4');
+    await page.keyboard.press('3');
     await expect(page.locator('.rail-item.is-active')).toHaveText('Shopping');
     await page.keyboard.press('1');
     await expect(page.locator('.rail-item.is-active')).toHaveText('Today');

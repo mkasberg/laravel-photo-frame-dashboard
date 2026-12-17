@@ -413,18 +413,6 @@ button.card:active,
     background: currentColor;
 }
 
-.ring-bg {
-    fill: none;
-    stroke: rgb(var(--c-rgb) / 0.16);
-    stroke-width: 7;
-}
-.ring-fg {
-    fill: none;
-    stroke: var(--c);
-    stroke-width: 7;
-    stroke-linecap: round;
-}
-
 /* ---------------------------------------------------------------- toasts */
 .toasts {
     position: absolute;

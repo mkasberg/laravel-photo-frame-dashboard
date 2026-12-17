@@ -1,5 +1,4 @@
 pub mod checked_groceries;
-pub mod chores;
 pub mod climate;
 pub mod dashboard;
 pub mod device_states;

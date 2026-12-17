@@ -1,10 +1,10 @@
 # Home HQ for Laravel Rust
 
-A family dashboard for a wall-mounted Android photo frame: today's schedule, chores, the shared
+A family dashboard for a wall-mounted Android photo frame: today's schedule, the shared
 grocery list, home controls, photos and more, built for a 1280×800 touch screen.
 
 **It's a starting point, not a product.** Fork it, point your coding agent at it to make it yours
-(your calendar, your chores, your smart home), and run it on your own homelab.
+(your calendar, your smart home), and run it on your own homelab.
 
 This is a port of **[Wes Bos's photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard)**,
 which shows how to unlock cheap Android photo frames and run your own dashboard on them. The design,
@@ -18,12 +18,12 @@ project first: everything about getting a frame ready (ADB, root, the kiosk app)
 The original demo is a static page with its data baked into the browser. This port moves the data
 behind a real server, built with [Laravel for Rust](https://laravel.com/rust):
 
-- **A functional server for the data.** Every list, event, chore and device lives on the server and
+- **A functional server for the data.** Every list, event and device lives on the server and
   every tap is a real request. Swap the sample data for an API (fetched and translated server-side,
   so keys never reach the frame) or a database model without touching the page.
 - **Works great with agents.** The server is small, typed and conventional: one Rust module per
   domain in `src/dashboard/`, thin handlers, validated input, and feature tests for every endpoint.
-  Point a coding agent at it and ask for "my real calendar" or "chores from our database"; the
+  Point a coding agent at it and ask for "my real calendar" or "groceries from our database"; the
   structure tells it where things go, and `cargo test` tells it when it's done.
 - **The page stays current.** It refreshes its data every 90 seconds, shows changes instantly, and
   rolls them back if the server says no.
@@ -131,7 +131,7 @@ uses to check its own work.
 
 | Path | What |
 | --- | --- |
-| `src/dashboard/` | The data, one module per domain (calendar, chores, groceries, home, photos, weather, agents, people). Start here to plug in real data. |
+| `src/dashboard/` | The data, one module per domain (calendar, groceries, home, photos, weather, agents, people). Start here to plug in real data. |
 | `src/http/handlers/`, `src/routes/web.rs` | The endpoints the page calls to change things. |
 | `tests/` | Feature tests for every endpoint and the dashboard props. |
 | `e2e/` | Playwright tests of every screen, with approved screenshots. |

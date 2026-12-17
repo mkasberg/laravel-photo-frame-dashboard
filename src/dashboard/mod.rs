@@ -1,12 +1,11 @@
 //! The data behind each area of the dashboard.
 //!
-//! Every module here owns one area (calendar, chores, groceries, ...) and is the only place its data
+//! Every module here owns one area (calendar, groceries, ...) and is the only place its data
 //! comes from. They ship with the demo's sample data, held in memory. To use real data, change the
 //! module's functions to call an API or query a model; the handlers and pages stay as they are.
 
 pub mod agents;
 pub mod calendar;
-pub mod chores;
 pub mod groceries;
 pub mod home;
 pub mod people;

@@ -4,9 +4,7 @@ import Avatar from '@/components/Avatar';
 import Dots from '@/components/Dots';
 import { openEventSheet } from '@/components/EventSheet';
 import Icon from '@/components/Icon';
-import Ring from '@/components/Ring';
 import Slideshow from '@/components/Slideshow';
-import { currentRoutine } from '@/lib/chores';
 import { now, useHour, useMinute, ViewActive } from '@/lib/clock';
 import { addDays, minutes, month, period, time, timeRange, weekday } from '@/lib/format';
 import { personIn, personStyle, useHousehold } from '@/lib/household';
@@ -14,19 +12,18 @@ import { eventColor, isFamilyEvent, leaveBy, nextEvent, timedOn, type ScheduledE
 import { go } from '@/lib/shell';
 import { photoMeta, type Slide } from '@/lib/slides';
 import { currentWeather, hourlyWeather } from '@/lib/weather';
-import type { ChoreBoard, Forecast, GroceryList, HomeControl, Photo } from '@/types/dashboard';
+import type { Forecast, GroceryList, HomeControl, Photo } from '@/types/dashboard';
 
 type Props = {
     events: ScheduledEvent[];
     weather: Forecast;
-    chores: ChoreBoard;
     groceries: GroceryList;
     homeControl: HomeControl;
     photos: Photo[];
 };
 
 /** Today: the glanceable overview. Never scrolls. */
-export default memo(function Home({ events, weather, chores, groceries, homeControl, photos }: Props) {
+export default memo(function Home({ events, weather, groceries, homeControl, photos }: Props) {
     const household = useHousehold();
 
     return (
@@ -70,9 +67,6 @@ export default memo(function Home({ events, weather, chores, groceries, homeCont
             </div>
             <div className="h-side">
                 <PhotoTile photos={photos} />
-                <button className="h-chores card" onClick={() => go('tasks')}>
-                    <ChoresTile chores={chores} />
-                </button>
                 <div className="h-duo">
                     <button className="h-shop card" onClick={() => go('shopping')}>
                         <ShoppingTile groceries={groceries} />
@@ -300,36 +294,6 @@ const PhotoTile = memo(function PhotoTile({ photos }: { photos: Photo[] }) {
                 )}
             </div>
         </button>
-    );
-});
-
-const ChoresTile = memo(function ChoresTile({ chores }: { chores: ChoreBoard }) {
-    const hour = useHour();
-    const household = useHousehold();
-    const routine = currentRoutine(chores.routines, hour);
-    const assignees = household.members.map((person) => person.id).concat('any');
-
-    return (
-        <>
-            <div className="label">Chores · {routine.name}</div>
-            <div className="h-rings">
-                {assignees.map((id) => {
-                    const list = chores.items.filter((chore) => chore.routine === routine.id && chore.assignee === id);
-                    if (!list.length) return null;
-                    const done = list.filter((chore) => chore.done).length;
-                    const person = personIn(household, id);
-                    const complete = done === list.length;
-
-                    return (
-                        <div key={id} className={`h-ring${complete ? ' is-done' : ''}`} style={personStyle(person)}>
-                            <Ring done={done} total={list.length} size={64} />
-                            <b className="num">{complete ? '✓' : `${done}/${list.length}`}</b>
-                            <span>{id === 'any' ? 'Anyone' : person.name}</span>
-                        </div>
-                    );
-                })}
-            </div>
-        </>
     );
 });
 

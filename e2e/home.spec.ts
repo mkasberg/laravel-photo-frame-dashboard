@@ -55,10 +55,6 @@ test('tiles open their screens', async ({ dashboard, page }) => {
     await expect(page.locator('.rail-item.is-active')).toHaveText('Shopping');
 
     await dashboard.go('Today');
-    await page.locator('.h-chores').click();
-    await expect(page.locator('.rail-item.is-active')).toHaveText('Chores');
-
-    await dashboard.go('Today');
     await page.locator('.h-status').click();
     await expect(page.locator('.rail-item.is-active')).toHaveText('Home');
 

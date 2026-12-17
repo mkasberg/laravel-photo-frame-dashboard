@@ -37,34 +37,6 @@ export type Schedule = {
     demoExtras: CalendarEvent[];
 };
 
-export type Routine = {
-    id: string;
-    name: string;
-    range: string;
-    fromHour: number;
-    toHour: number;
-};
-
-export type Chore = {
-    id: number;
-    routine: string;
-    /** A person's id, or 'any' for a chore anyone can do. */
-    assignee: PersonId;
-    title: string;
-    emoji: string;
-    stars: number;
-    done: boolean;
-    doneBy: PersonId | null;
-    overdue: boolean;
-};
-
-export type ChoreBoard = {
-    routines: Routine[];
-    items: Chore[];
-    stars: Record<PersonId, number>;
-    week: Record<PersonId, boolean[]>;
-};
-
 export type GroceryItem = {
     id: number;
     name: string;
@@ -147,7 +119,6 @@ export type Agent = {
 export type DashboardProps = {
     people: Household;
     calendar: Schedule;
-    chores: ChoreBoard;
     groceries: GroceryList;
     homeControl: HomeControl;
     weather: Forecast;

@@ -32,7 +32,6 @@ import { useStore } from '@/lib/store';
 import type { DashboardProps } from '@/types/dashboard';
 import Agents from '@/views/Agents';
 import Calendar from '@/views/Calendar';
-import Chores from '@/views/Chores';
 import Control from '@/views/Control';
 import Home from '@/views/Home';
 import Photos from '@/views/Photos';
@@ -43,7 +42,6 @@ const POLL_INTERVAL = 90_000;
 export default function Dashboard(props: DashboardProps) {
     const people = useStable(props.people);
     const calendar = useStable(props.calendar);
-    const chores = useStable(props.chores);
     const groceries = useStable(props.groceries);
     const homeControl = useStable(props.homeControl);
     const weather = useStable(props.weather);
@@ -98,14 +96,12 @@ export default function Dashboard(props: DashboardProps) {
                         <Home
                             events={events}
                             weather={weather}
-                            chores={chores}
                             groceries={groceries}
                             homeControl={homeControl}
                             photos={photos}
                         />,
                     )}
                     {slot('calendar', <Calendar events={events} />)}
-                    {slot('tasks', <Chores chores={chores} />)}
                     {slot('shopping', <Shopping groceries={groceries} />)}
                     {slot('photos', <Photos photos={photos} />, true)}
                     {slot('control', <Control homeControl={homeControl} />)}
