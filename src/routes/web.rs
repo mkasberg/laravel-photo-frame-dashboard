@@ -2,7 +2,7 @@ use laravel::prelude::*;
 use laravel::routing::resource;
 
 use crate::http::handlers::{
-    checked_groceries, chores, climate, dashboard, device_states, devices, events, groceries, media, scenes,
+    checked_groceries, chores, climate, dashboard, device_states, devices, events, groceries, media, photos, scenes,
 };
 
 pub fn routes(route: &mut Router) {
@@ -19,6 +19,9 @@ pub fn routes(route: &mut Router) {
     resource!(scenes::activation).single();
     resource!(climate).single();
     resource!(media).single();
+
+    resource!(photos::{show});
+    resource!(photos::thumbnail).single();
 
     route.fallback(async || laravel::abort(404));
 }

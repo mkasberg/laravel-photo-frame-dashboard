@@ -20,23 +20,22 @@ type Props = {
     interval: number;
     captions?: boolean;
     playing: boolean;
-    favorites?: Set<string>;
     onChange?: (slide: Slide) => void;
 };
 
 /** A crossfading photo slideshow: the next slide stays hidden until its photo has loaded. */
 export default memo(
     forwardRef<SlideshowHandle, Props>(function Slideshow(
-        { photos, layout = 'auto', interval, captions = true, playing, favorites, onChange },
+        { photos, layout = 'auto', interval, captions = true, playing, onChange },
         ref,
     ) {
-        const picker = useRef(new SlidePicker(photos, favorites));
+        const picker = useRef(new SlidePicker(photos));
         const history = useRef<Slide[]>([]);
         const [slides, setSlides] = useState<{ slide: Slide; ready: boolean }[]>([]);
         const onChangeRef = useRef(onChange);
         onChangeRef.current = onChange;
 
-        picker.current.setPhotos(photos, favorites ?? new Set());
+        picker.current.setPhotos(photos);
 
         const show = useCallback((slide: Slide) => {
             setSlides((shown) => [...shown.filter((entry) => entry.ready).slice(-1), { slide, ready: false }]);
@@ -130,7 +129,7 @@ const SlideView = memo(function SlideView({
                     </div>
                     <figcaption className="serif">
                         <i>
-                            {meta.place}, {meta.monthYear}
+                            {meta.kicker}, {meta.monthYear}
                         </i>
                     </figcaption>
                 </figure>
@@ -206,7 +205,7 @@ function Caption({ photos, size = 'l' }: { photos: Photo[]; size?: 'l' | 'm' }) 
         <div className={`cap cap--${size}`}>
             <div className="cap-kicker">
                 {meta.onThisDay && <b>On this day · </b>}
-                {meta.kicker} · {meta.place}
+                {meta.kicker}
             </div>
             <div className="cap-date serif">{photos.length > 1 ? meta.monthYear : meta.date}</div>
         </div>

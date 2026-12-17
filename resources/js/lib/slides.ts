@@ -1,7 +1,7 @@
 import type { Photo } from '@/types/dashboard';
 
 import { now } from './clock';
-import { month } from './format';
+import { dayStart, month } from './format';
 
 export type Layout = 'cover' | 'pair' | 'collage' | 'polaroid';
 export type LayoutChoice = Layout | 'auto';
@@ -15,43 +15,58 @@ export type Slide = {
     tilt: string;
 };
 
-export type PhotoMeta = { date: string; monthYear: string; kicker: string; onThisDay: boolean; place: string };
+export type PhotoMeta = { date: string; monthYear: string; kicker: string; onThisDay: boolean };
 
 export function photoMeta(photo: Photo): PhotoMeta {
     const [year, monthNumber, day] = photo.takenOn.split('-').map(Number);
     const taken = new Date(year, monthNumber - 1, day);
     const today = now();
-    const years = today.getFullYear() - taken.getFullYear();
-    const onThisDay = taken.getMonth() === today.getMonth() && taken.getDate() === today.getDate();
-    const plural = years === 1 ? 'year' : 'years';
-    const kicker = onThisDay ? `${years} ${plural} ago today` : years > 0 ? `${years} ${plural} ago` : 'This year';
+    const onThisDay =
+        taken.getFullYear() < today.getFullYear() &&
+        taken.getMonth() === today.getMonth() &&
+        taken.getDate() === today.getDate();
 
     return {
         date: `${month(taken)} ${taken.getDate()}, ${taken.getFullYear()}`,
         monthYear: `${month(taken)} ${taken.getFullYear()}`,
-        kicker,
+        kicker: onThisDay ? `${ago(taken, today)} today` : ago(taken, today),
         onThisDay,
-        place: photo.place,
     };
 }
 
+/** How long ago a photo was taken, in whole years, months, weeks or days: "3 years ago", "5 months ago". */
+function ago(taken: Date, today: Date): string {
+    const months =
+        (today.getFullYear() - taken.getFullYear()) * 12 +
+        today.getMonth() -
+        taken.getMonth() -
+        (today.getDate() < taken.getDate() ? 1 : 0);
+    if (months >= 12) return count(Math.floor(months / 12), 'year');
+    if (months >= 1) return count(months, 'month');
+
+    const days = Math.round((dayStart(today).getTime() - taken.getTime()) / 86_400_000);
+    if (days >= 7) return count(Math.floor(days / 7), 'week');
+    if (days >= 2) return count(days, 'day');
+    return days === 1 ? 'Yesterday' : 'Today';
+}
+
+function count(amount: number, unit: string): string {
+    return `${amount} ${unit}${amount === 1 ? '' : 's'} ago`;
+}
+
 /**
- * Deals photos into slides: a shuffled cycle through the library with on-this-day photos first and
- * favourites twice, choosing a layout that suits each photo when the layout is "auto".
+ * Deals photos into slides: a shuffled cycle through the library with on-this-day photos first,
+ * choosing a layout that suits each photo when the layout is "auto". Portraits taken the same day pair up.
  */
 export class SlidePicker {
     private queue: Photo[] = [];
     private count = 0;
     private keys = 0;
 
-    constructor(
-        private photos: Photo[],
-        private favorites: Set<string> = new Set(),
-    ) {}
+    constructor(private photos: Photo[]) {}
 
-    setPhotos(photos: Photo[], favorites: Set<string>): void {
+    setPhotos(photos: Photo[]): void {
         this.photos = photos;
-        this.favorites = favorites;
     }
 
     next(choice: LayoutChoice): Slide | null {
@@ -62,7 +77,9 @@ export class SlidePicker {
         let layout: Layout;
         if (choice !== 'auto') layout = choice;
         else if (first.orientation === 'portrait')
-            layout = this.photos.some((photo) => photo !== first && photo.album === first!.album) ? 'pair' : 'polaroid';
+            layout = this.photos.some((photo) => photo !== first && photo.takenOn === first!.takenOn)
+                ? 'pair'
+                : 'polaroid';
         else layout = n % 5 === 3 ? 'collage' : n % 5 === 4 ? 'polaroid' : 'cover';
 
         const chosen = [first];
@@ -75,7 +92,7 @@ export class SlidePicker {
             const partner =
                 this.sibling(
                     lead,
-                    (photo) => photo !== lead && photo.orientation === 'portrait' && photo.album === lead.album,
+                    (photo) => photo !== lead && photo.orientation === 'portrait' && photo.takenOn === lead.takenOn,
                 ) ?? this.sibling(lead, (photo) => photo !== lead && photo.orientation === 'portrait');
             if (partner) chosen.push(partner);
         }
@@ -109,11 +126,7 @@ export class SlidePicker {
     }
 
     private refill(): void {
-        const cycle: Photo[] = [];
-        this.photos.forEach((photo) => {
-            cycle.push(photo);
-            if (this.favorites.has(photo.id)) cycle.push(photo);
-        });
+        const cycle = [...this.photos];
         shuffle(cycle);
         const onThisDay = new Set(cycle.filter((photo) => photoMeta(photo).onThisDay));
         this.queue = cycle

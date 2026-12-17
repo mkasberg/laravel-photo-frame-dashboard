@@ -132,6 +132,8 @@ async function startServer(now: string): Promise<{ process: ChildProcess; url: s
             INERTIA_SSR: 'false',
             LOG_CHANNEL: 'stderr',
             LOG_LEVEL: 'error',
+            IMMICH_URL: '',
+            IMMICH_API_KEY: '',
             WEATHER_LATITUDE: '',
             WEATHER_LONGITUDE: '',
         },

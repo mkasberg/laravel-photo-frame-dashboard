@@ -128,9 +128,6 @@ export type Photo = {
     thumbnailUrl: string;
     orientation: 'landscape' | 'portrait';
     takenOn: string;
-    place: string;
-    sharedBy: PersonId;
-    album: string;
 };
 
 export type Agent = {

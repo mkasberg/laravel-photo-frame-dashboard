@@ -206,12 +206,3 @@
 .ph-btn:active {
     transform: scale(0.92);
 }
-.ph-btn--fav {
-    padding: 0 24px 0 20px;
-}
-.ph-btn--fav.is-on {
-    background: #e4007c;
-}
-.ph-btn--fav.is-on .i {
-    fill: currentColor;
-}

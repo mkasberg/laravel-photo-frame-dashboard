@@ -15,3 +15,13 @@ pub struct Weather {
     #[env("WEATHER_LONGITUDE")]
     pub longitude: Option<String>,
 }
+
+/// The Immich server whose favourites the frame shows. Without both, the dashboard shows sample photos.
+#[derive(Debug, Clone, Section)]
+pub struct Immich {
+    #[env("IMMICH_URL")]
+    pub url: Option<String>,
+
+    #[env("IMMICH_API_KEY")]
+    pub api_key: Option<String>,
+}

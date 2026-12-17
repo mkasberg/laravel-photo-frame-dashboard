@@ -71,9 +71,6 @@ async fn the_photo_library_has_sample_photos(app: Application) {
                 .equals("thumbnailUrl", "/images/photos/maya-kite-sm.jpg")
                 .equals("orientation", "portrait")
                 .equals("takenOn", "2024-05-19")
-                .equals("place", "Humber Bay Park")
-                .equals("sharedBy", "claudia")
-                .equals("album", "spring24")
         });
 }
 

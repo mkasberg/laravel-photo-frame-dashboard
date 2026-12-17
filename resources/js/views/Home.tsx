@@ -295,7 +295,7 @@ const PhotoTile = memo(function PhotoTile({ photos }: { photos: Photo[] }) {
                             {meta.onThisDay && 'On this day · '}
                             {meta.kicker}
                         </b>
-                        <span>{meta.place}</span>
+                        <span>{meta.date}</span>
                     </>
                 )}
             </div>

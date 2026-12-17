@@ -7,4 +7,5 @@ pub mod devices;
 pub mod events;
 pub mod groceries;
 pub mod media;
+pub mod photos;
 pub mod scenes;
