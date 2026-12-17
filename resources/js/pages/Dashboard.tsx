@@ -51,10 +51,7 @@ export default function Dashboard(props: DashboardProps) {
     const current = useStore(view);
     const displayMode = useStore(mode);
     const demoState = useStore(demo);
-    const events = useMemo(
-        () => scheduleFor(calendar.events, calendar.demoExtras, demoState.calendar),
-        [calendar, demoState.calendar],
-    );
+    const events = useMemo(() => scheduleFor(calendar.events, demoState.calendar), [calendar, demoState.calendar]);
     const mounted = usePrebuild(current);
     const stage = useStageFit();
 

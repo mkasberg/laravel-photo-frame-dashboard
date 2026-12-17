@@ -28,12 +28,8 @@ async function calendarData(dashboard: Dashboard, label: string) {
     await controls.locator('.demo-x').click();
 }
 
-/** Adds "Haircut" for Claudia today at 3:30 PM through the add sheet. */
-async function addHaircut(dashboard: Dashboard) {
-    await dashboard.page.getByRole('button', { name: 'Add event' }).tap();
-    await dashboard.sheet.getByPlaceholder('What’s happening?').fill('Haircut');
-    await dashboard.sheet.locator('.who-btn', { hasText: 'Claudia' }).tap();
-    await dashboard.sheet.getByRole('button', { name: 'Add to calendar' }).tap();
+async function nextDays(dashboard: Dashboard, days: number) {
+    for (let day = 0; day < days; day++) await dashboard.page.getByRole('button', { name: 'Next' }).tap();
 }
 
 test.beforeEach(async ({ dashboard }) => {
@@ -169,23 +165,24 @@ test('an all-day event says so', async ({ dashboard, page }) => {
     await expect(dashboard.sheet.locator('.evs-time')).toHaveText('All day');
 });
 
+test('overlapping events on a busy day collapse into a "more" block', async ({ dashboard }) => {
+    await expect(lane(dashboard, 'skidmark').locator('.ev--more')).toHaveCount(0);
+    await nextDays(dashboard, 5);
+    await expect(title(dashboard)).toHaveText('Monday 15');
+
+    await expect(lane(dashboard, 'claudia').locator('.ev', { hasText: 'Plumber window' })).toBeVisible();
+    const more = lane(dashboard, 'skidmark').locator('.ev--more');
+    await expect(more).toContainText('+2');
+
+    await more.tap();
+    await expect(dashboard.sheet).toContainText('2 more events');
+    await expect(dashboard.sheet.locator('.more-row')).toHaveCount(2);
+    await dashboard.sheet.locator('.more-row', { hasText: 'Swim make-up' }).tap();
+    await expect(dashboard.sheet.locator('h2')).toHaveText('Swim make-up');
+    await expect(dashboard.sheet.locator('.evs-leave')).toContainText('Leave by 4:05 PM');
+});
+
 test.describe('the demo calendar modes', () => {
-    test('Overloaded piles on events, and overlaps collapse into a "more" block', async ({ dashboard }) => {
-        await expect(lane(dashboard, 'skidmark').locator('.ev--more')).toHaveCount(0);
-        await calendarData(dashboard, 'Overloaded');
-
-        await expect(lane(dashboard, 'claudia').locator('.ev', { hasText: 'Plumber window' })).toBeVisible();
-        const more = lane(dashboard, 'skidmark').locator('.ev--more');
-        await expect(more).toContainText('+2');
-
-        await more.tap();
-        await expect(dashboard.sheet).toContainText('2 more events');
-        await expect(dashboard.sheet.locator('.more-row')).toHaveCount(2);
-        await dashboard.sheet.locator('.more-row', { hasText: 'Swim make-up' }).tap();
-        await expect(dashboard.sheet.locator('h2')).toHaveText('Swim make-up');
-        await expect(dashboard.sheet.locator('.evs-leave')).toContainText('Leave by 4:05 PM');
-    });
-
     test("Empty day clears today's timed events but keeps the all-day ones", async ({ dashboard, page }) => {
         await calendarData(dashboard, 'Empty day');
 
@@ -195,87 +192,5 @@ test.describe('the demo calendar modes', () => {
 
         await calendarData(dashboard, 'Normal day');
         await expect(lane(dashboard, 'skidmark').locator('.ev', { hasText: 'Piano lesson' })).toBeVisible();
-    });
-});
-
-test.describe('adding an event', () => {
-    test('shows it on the calendar and the server keeps it', async ({ dashboard }) => {
-        await addHaircut(dashboard);
-
-        await expect(dashboard.sheet).toHaveCount(0);
-        await expect(dashboard.toast).toContainText('Added Haircut · Today 3:30 PM');
-        await expect(lane(dashboard, 'claudia').locator('.ev', { hasText: 'Haircut' })).toBeVisible();
-
-        await dashboard.reload();
-        const added = lane(dashboard, 'claudia').locator('.ev', { hasText: 'Haircut' });
-        await expect(added).toBeVisible();
-        await added.tap();
-        await expect(dashboard.sheet.locator('.evs-time')).toHaveText('3:30 – 4:30 PM');
-    });
-
-    test('can go on another day, for everyone', async ({ dashboard, page }) => {
-        await page.getByRole('button', { name: 'Add event' }).tap();
-        await dashboard.sheet.locator('.chip--ghost', { hasText: 'Dinner out' }).tap();
-        await dashboard.sheet.locator('.who-btn', { hasText: 'Everyone' }).tap();
-        await dashboard.sheet.locator('.chip', { hasText: 'Tomorrow' }).tap();
-        await dashboard.sheet.locator('.chip', { hasText: '6 PM' }).tap();
-        await dashboard.sheet.getByRole('button', { name: 'Add to calendar' }).tap();
-
-        await expect(dashboard.toast).toContainText('Added Dinner out · Tomorrow 6:00 PM');
-        await expect(title(dashboard)).toHaveText('Thursday 11');
-        await expect(page.locator('.lane-fam .ev', { hasText: 'Dinner out' })).toBeVisible();
-    });
-
-    test('Cancel leaves the calendar alone', async ({ dashboard, page }) => {
-        await page.getByRole('button', { name: 'Add event' }).tap();
-        await dashboard.sheet.getByPlaceholder('What’s happening?').fill('Haircut');
-        await dashboard.sheet.getByRole('button', { name: 'Cancel' }).tap();
-
-        await expect(dashboard.sheet).toHaveCount(0);
-        await expect(page.locator('.ev', { hasText: 'Haircut' })).toHaveCount(0);
-    });
-
-    test('undo removes it from the server', async ({ dashboard, page }) => {
-        // The save redirects back to the page; once that comes back the server has named the event.
-        const saved = page.waitForResponse(
-            (response) => response.request().method() === 'GET' && new URL(response.url()).pathname === '/',
-        );
-        await addHaircut(dashboard);
-        await saved;
-
-        const deleted = page.waitForRequest((request) => request.method() === 'DELETE');
-        await dashboard.toast.getByRole('button', { name: 'Undo' }).tap();
-        await deleted;
-        await expect(page.locator('.ev', { hasText: 'Haircut' })).toHaveCount(0);
-
-        await dashboard.reload();
-        await expect(page.locator('.ev', { hasText: 'Haircut' })).toHaveCount(0);
-        await expect(lane(dashboard, 'skidmark').locator('.ev', { hasText: 'Piano lesson' })).toBeVisible();
-    });
-
-    test('undo tapped before the server answers still removes it', async ({ dashboard, page }) => {
-        let answer: () => void = () => {};
-        const held = new Promise<void>((resolve) => (answer = resolve));
-        await page.route('**/events', async (route) => {
-            await held;
-            await route.continue();
-        });
-        await addHaircut(dashboard);
-        await dashboard.toast.getByRole('button', { name: 'Undo' }).tap();
-
-        const deleted = page.waitForRequest((request) => request.method() === 'DELETE');
-        answer();
-        await deleted;
-
-        await dashboard.reload();
-        await expect(page.locator('.ev', { hasText: 'Haircut' })).toHaveCount(0);
-    });
-
-    test('a failed save takes it back off the calendar and says so', async ({ dashboard, page }) => {
-        await page.route('**/events', (route) => route.abort());
-        await addHaircut(dashboard);
-
-        await expect(dashboard.toast).toContainText("Couldn't reach the server");
-        await expect(page.locator('.ev', { hasText: 'Haircut' })).toHaveCount(0);
     });
 });

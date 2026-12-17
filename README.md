@@ -35,22 +35,26 @@ features, no third-party CDNs, and it runs over plain HTTP by IP.
 
 ## Fork it!
 
-This repo is meant to be forked and changed, a lot. It ships with the original demo's sample family
-so it works out of the box; the fun part is replacing that with your own life.
+This repo is meant to be forked and changed, a lot. Start by telling it who lives with you: copy
+`household.example.toml` to `household.toml` (git ignores it) and list your people, their colours and
+their Google Calendars' secret iCal addresses. The calendar shows their events, fetched on the server.
+The fun part is replacing the rest with your own life.
 
 1. **Fork** this repo on GitHub and clone your fork.
 2. **Hand it to your agent.** `AGENTS.md` tells coding agents how the app is laid out, the frame's
    browser limits, and how to check their work. Ask for things like:
-   - "Replace the sample calendar with our Google Calendar, fetched on the server."
    - "Keep the grocery list in the database instead of memory."
    - "Show our Home Assistant lights on the Home screen."
-   - "Swap the sample family for ours: Alex, Sam and Robin."
+   - "Let us add events from the frame, through the Google Calendar API."
 3. **Let the tests keep it honest.** `cargo test` and `npm run test:e2e` drive the real server and
    page the way the frame does; the agent runs them to know its change works.
 4. **Deploy your fork** to your homelab (below) and point your frame at it.
 
 Each area's data lives in one module in `src/dashboard/`. Swap its sample data for an API call (made
 on the server, so keys never reach the frame) or a database model; the screens don't change.
+
+**People and calendars** come from `household.toml` (or the file `HOUSEHOLD_FILE` names). With Docker,
+mount it at `/app/household.toml` (see `compose.yaml`).
 
 **Weather** is already real: set `WEATHER_LATITUDE` and `WEATHER_LONGITUDE` (in `.env`, or in
 `compose.yaml`'s `environment`) and the server fetches the forecast from [Open-Meteo](https://open-meteo.com)
@@ -77,7 +81,7 @@ URL, e.g. `build: https://github.com/<you>/<your-fork>.git#main`.
 **`npm run deploy`** pushes your committed code to a Docker host over SSH (yours must be in its
 `docker` group), builds the image there, and runs it as a Dockge stack (`/opt/stacks/home-hq`). Put
 `DEPLOY_HOST=user@<host>` (and optionally `DEPLOY_PORT`, default 8000) in your `.env`, which git ignores.
-It passes your `WEATHER_*` settings on to the stack.
+It passes your `WEATHER_*` and `IMMICH_*` settings on to the stack, and copies your `household.toml`.
 
 **Dokku** builds the `Dockerfile` on `git push`:
 
@@ -140,7 +144,7 @@ uses to check its own work.
 | `resources/css/` | The original's plain CSS. |
 
 Hold the clock in the sidebar (or press **D**) for demo controls: time of day, ambient and night
-modes, a busy calendar, and doorbell and leak alerts.
+modes, an empty day, and doorbell and leak alerts.
 
 ## License
 

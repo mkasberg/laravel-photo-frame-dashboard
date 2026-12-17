@@ -18,6 +18,8 @@ services:
             # APP_KEY: base64:...
         volumes:
             - storage:/app/storage
+            # Your household and calendars: copy household.example.toml to household.toml first.
+            # - ./household.toml:/app/household.toml:ro
 
 volumes:
     storage:

@@ -1,0 +1,25 @@
+# The demo family with calendars, served from this folder: the calendar tests fake calendars.test,
+# and the end-to-end tests serve these files themselves and swap in their address for it.
+
+[family]
+calendar = "https://calendars.test/family.ics"
+
+[[people]]
+name = "Wes"
+color = "#2D5BFF"
+calendar = "https://calendars.test/wes.ics"
+
+[[people]]
+name = "Claudia"
+color = "#E4007C"
+calendar = "https://calendars.test/claudia.ics"
+
+[[people]]
+name = "Buzzsaw"
+color = "#00A36C"
+calendar = "https://calendars.test/buzzsaw.ics"
+
+[[people]]
+name = "Skidmark"
+color = "#FFB000"
+calendar = "https://calendars.test/skidmark.ics"

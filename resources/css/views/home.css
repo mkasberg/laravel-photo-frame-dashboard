@@ -124,7 +124,7 @@
     color: #1f6feb;
 }
 
-/* ---- presence */
+/* ---- people */
 .h-presence {
     grid-column: 10 / 13;
     display: flex;
@@ -139,34 +139,12 @@
     gap: 10px;
     min-width: 0;
 }
-.h-who > span:not(.avatar) {
-    flex: 1;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-}
 .h-who b {
     font-size: 18px;
     font-weight: 800;
     white-space: nowrap;
-    flex: none;
-}
-.h-who small {
-    font-size: var(--fs-min);
-    color: var(--mute);
-    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    min-width: 0;
-}
-.h-who small b {
-    font-size: var(--fs-min);
-    color: var(--c);
-}
-.h-who .avatar--away {
-    background: var(--paper);
 }
 
 /* ---- main column */

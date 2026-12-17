@@ -24,6 +24,7 @@ pub fn configure() -> ApplicationBuilder {
             ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
+            ("HOUSEHOLD_FILE", "tests/fixtures/household.toml"),
             ("IMMICH_URL", ""),
             ("IMMICH_API_KEY", ""),
             ("WEATHER_LATITUDE", ""),

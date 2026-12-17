@@ -186,11 +186,12 @@ test.describe('in another time zone', () => {
         await dashboard.open();
 
         await expect(page.locator('.h-date')).toHaveText('Wednesday June 10');
-        const dentist = await page.evaluate(() => {
+        // An all-day event covers the browser's day.
+        const pajamas = await page.evaluate(() => {
             const data = document.querySelector('script[data-page]')?.textContent ?? '{}';
             const page = JSON.parse(data) as { props: { calendar: { events: { title: string; start: string }[] } } };
-            return page.props.calendar.events.find((event) => event.title === 'Dentist')?.start;
+            return page.props.calendar.events.find((event) => event.title === 'Pajama Day at school')?.start;
         });
-        expect(dentist).toBe('2026-06-10T19:00:00Z');
+        expect(pajamas).toBe('2026-06-10T07:00:00Z');
     });
 });

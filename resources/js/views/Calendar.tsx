@@ -1,6 +1,5 @@
 import { memo, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
-import Avatar from '@/components/Avatar';
 import Dots from '@/components/Dots';
 import { openEventSheet } from '@/components/EventSheet';
 import Icon from '@/components/Icon';
@@ -19,9 +18,8 @@ import {
 } from '@/lib/format';
 import { personStyle, useHousehold } from '@/lib/household';
 import { allDayOn, eventColor, isFamilyEvent, leaveBy, timedOn, type ScheduledEvent } from '@/lib/schedule';
-import { closeSheet, openSheet, toast } from '@/lib/shell';
-import { save } from '@/lib/visit';
-import type { CalendarEvent, Household, PersonId } from '@/types/dashboard';
+import { openSheet } from '@/lib/shell';
+import type { Household, PersonId } from '@/types/dashboard';
 
 const PX = 72; // pixels per hour
 const START = 6;
@@ -38,7 +36,6 @@ const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 type Mode = (typeof MODES)[number][0];
 type Placed = { event: ScheduledEvent; column: number; columns: number };
 type Overflow = { more: ScheduledEvent[]; start: Date; end: Date; column: number; columns: number };
-type Draft = { title: string; people: PersonId[]; start: Date; end: Date };
 
 /** Calendar: today by person (default), 3 day, rolling week and month. */
 export default memo(function Calendar({ events }: { events: ScheduledEvent[] }) {
@@ -102,46 +99,6 @@ export default memo(function Calendar({ events }: { events: ScheduledEvent[] }) 
         if (Math.abs(dx) > 90 && Math.abs(dy) < 60 && Date.now() - start.at < 700) navigate(dx < 0 ? 1 : -1);
     }
 
-    function addEvent(draft: Draft) {
-        const raw: CalendarEvent = {
-            id: 'a-pending',
-            title: draft.title,
-            people: draft.people,
-            start: draft.start.toISOString(),
-            end: draft.end.toISOString(),
-            allDay: false,
-            location: null,
-            travelMinutes: null,
-            notes: null,
-        };
-
-        // Undo needs the server's id for the event, so an undo tapped before it answers waits for it.
-        let saved: CalendarEvent[] | null = null;
-        let undone = false;
-        save('post', '/events', 'calendar', {
-            data: { title: draft.title, people: draft.people, start: raw.start, end: raw.end },
-            optimistic: (props) => ({ calendar: { ...props.calendar, events: props.calendar.events.concat(raw) } }),
-            onSuccess: (props) => {
-                saved = props.calendar.events;
-                if (undone) removeAdded(saved, raw);
-            },
-        });
-
-        openDay(dayStart(draft.start));
-        toast(
-            <>
-                Added <b>{draft.title}</b> · {relativeDay(draft.start)} {time(draft.start)}
-            </>,
-            {
-                icon: 'calendar',
-                undo: () => {
-                    undone = true;
-                    if (saved) removeAdded(saved, raw);
-                },
-            },
-        );
-    }
-
     const today = now();
     const isToday = mode === 'month' ? date.getMonth() === today.getMonth() : isSameDay(date, today);
     const heading = headingFor(mode, date);
@@ -170,13 +127,6 @@ export default memo(function Calendar({ events }: { events: ScheduledEvent[] }) 
                         </button>
                     ))}
                 </div>
-                <button
-                    className="fab"
-                    aria-label="Add event"
-                    onClick={() => openSheet(<AddSheet onAdd={addEvent} />, { className: 'sheet--wide' })}
-                >
-                    <Icon name="plus" size={26} />
-                </button>
             </header>
             <div className="cal-body">
                 {mode === 'day' && <DayView events={events} day={date} household={household} scroller={scroller} />}
@@ -745,161 +695,4 @@ function MoreSheet({ events }: { events: ScheduledEvent[] }) {
             </div>
         </div>
     );
-}
-
-const IDEAS = ['Soccer', 'Playdate', 'Dentist', 'Dinner out', 'Swim', 'Birthday party'];
-const TIMES = [
-    ['08:00', '8 AM'],
-    ['12:00', 'Noon'],
-    ['15:30', '3:30 PM'],
-    ['16:30', '4:30 PM'],
-    ['18:00', '6 PM'],
-    ['19:30', '7:30 PM'],
-] as const;
-const LENGTHS = [
-    [30, '30m'],
-    [60, '1h'],
-    [120, '2h'],
-] as const;
-
-function AddSheet({ onAdd }: { onAdd: (draft: Draft) => void }) {
-    const household = useHousehold();
-    const [today] = useState(() => now());
-    const [title, setTitle] = useState('');
-    const [people, setPeople] = useState<PersonId[]>([]);
-    const [dayOffset, setDayOffset] = useState(0);
-    const [startTime, setStartTime] = useState('15:30');
-    const [minutes, setMinutes] = useState(60);
-    const everyone = household.members.map((member) => member.id);
-    const allSelected = people.length === everyone.length;
-
-    function toggle(id: PersonId) {
-        setPeople(people.includes(id) ? people.filter((other) => other !== id) : people.concat(id));
-    }
-
-    function submit() {
-        const [hours, mins] = startTime.split(':').map(Number);
-        const start = addDays(dayStart(today), dayOffset);
-        start.setHours(hours, mins);
-        closeSheet();
-        onAdd({
-            title: title.trim() || 'New event',
-            people: people.length ? people : everyone.slice(0, 1),
-            start,
-            end: new Date(start.getTime() + minutes * 60000),
-        });
-    }
-
-    return (
-        <div className="sheet-pad add">
-            <div className="label">New event</div>
-            <input
-                className="big-input serif"
-                placeholder="What’s happening?"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-            />
-            <div className="chips">
-                {IDEAS.map((idea) => (
-                    <button key={idea} className="chip chip--ghost" onClick={() => setTitle(idea)}>
-                        {idea}
-                    </button>
-                ))}
-            </div>
-            <div className="label">Who</div>
-            <div className="add-who">
-                {household.members.map((member) => (
-                    <button
-                        key={member.id}
-                        className={`who-btn${people.includes(member.id) ? ' is-on' : ''}`}
-                        style={personStyle(member)}
-                        onClick={() => toggle(member.id)}
-                    >
-                        <Avatar person={member} size={56} />
-                        <span>{member.name}</span>
-                    </button>
-                ))}
-                <button
-                    className={`who-btn${allSelected ? ' is-on' : ''}`}
-                    style={personStyle(household.family)}
-                    onClick={() => setPeople(allSelected ? [] : everyone)}
-                >
-                    <Avatar person={household.family} size={56} />
-                    <span>Everyone</span>
-                </button>
-            </div>
-            <div className="add-row">
-                <div>
-                    <div className="label">When</div>
-                    <div className="chips">
-                        {[0, 1, 2, 3, 4].map((offset) => {
-                            const day = addDays(today, offset);
-                            return (
-                                <button
-                                    key={offset}
-                                    className={`chip${dayOffset === offset ? ' is-on' : ''}`}
-                                    onClick={() => setDayOffset(offset)}
-                                >
-                                    {offset < 2 ? relativeDay(day) : `${weekdayShort(day)} ${day.getDate()}`}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-            </div>
-            <div className="add-row">
-                <div>
-                    <div className="label">Time</div>
-                    <div className="chips">
-                        {TIMES.map(([value, label]) => (
-                            <button
-                                key={value}
-                                className={`chip${startTime === value ? ' is-on' : ''}`}
-                                onClick={() => setStartTime(value)}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-                <div>
-                    <div className="label">Length</div>
-                    <div className="chips">
-                        {LENGTHS.map(([value, label]) => (
-                            <button
-                                key={value}
-                                className={`chip${minutes === value ? ' is-on' : ''}`}
-                                onClick={() => setMinutes(value)}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
-            <div className="sheet-actions">
-                <button className="btn btn--ghost" onClick={closeSheet}>
-                    Cancel
-                </button>
-                <button className="btn btn--solid" onClick={submit}>
-                    Add to calendar
-                </button>
-            </div>
-        </div>
-    );
-}
-
-/** Undo for an added event: the newest event the server added with the same title and start. */
-function removeAdded(events: CalendarEvent[], added: CalendarEvent): void {
-    const start = Date.parse(added.start);
-    const match = events
-        .filter((event) => /^a\d+$/.test(event.id) && event.title === added.title && Date.parse(event.start) === start)
-        .sort((a, b) => Number(b.id.slice(1)) - Number(a.id.slice(1)))[0];
-    if (!match) return;
-
-    save('delete', `/events/${match.id}`, 'calendar', {
-        optimistic: (props) => ({
-            calendar: { ...props.calendar, events: props.calendar.events.filter((event) => event.id !== match.id) },
-        }),
-    });
 }

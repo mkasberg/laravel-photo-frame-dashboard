@@ -36,24 +36,9 @@ export default memo(function Home({ events, weather, groceries, homeControl, pho
             </div>
             <div className="h-presence">
                 {household.members.map((person) => (
-                    <div
-                        key={person.id}
-                        className={`h-who${person.home ? ' is-home' : ''}`}
-                        style={personStyle(person)}
-                    >
-                        <Avatar person={person} size={36} away={!person.home} />
-                        <span>
-                            <b>{person.name}</b>
-                            <small>
-                                {person.home ? (
-                                    'Home'
-                                ) : person.etaMinutes ? (
-                                    <b>ETA {person.etaMinutes} min</b>
-                                ) : (
-                                    person.status
-                                )}
-                            </small>
-                        </span>
+                    <div key={person.id} className="h-who" style={personStyle(person)}>
+                        <Avatar person={person} size={36} />
+                        <b>{person.name}</b>
                     </div>
                 ))}
             </div>

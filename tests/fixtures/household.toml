@@ -1,0 +1,17 @@
+# The tests' household: the original demo family, without calendars (see calendars/household.toml).
+
+[[people]]
+name = "Wes"
+color = "#2D5BFF"
+
+[[people]]
+name = "Claudia"
+color = "#E4007C"
+
+[[people]]
+name = "Buzzsaw"
+color = "#00A36C"
+
+[[people]]
+name = "Skidmark"
+color = "#FFB000"

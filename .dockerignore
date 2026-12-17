@@ -9,3 +9,4 @@ public/hot
 storage/app/*
 storage/logs/*
 bootstrap/ssr
+household.toml

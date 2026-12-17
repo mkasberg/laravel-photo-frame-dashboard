@@ -28,7 +28,7 @@ export function garageBanner(garageId = 'g-door'): void {
     showBanner({
         icon: 'garage',
         title: 'Garage open for 15 min',
-        subtitle: 'No one is in the garage · Wes is 12 min away',
+        subtitle: 'No one is in the garage',
         action: 'Close garage',
         dismiss: 'Leave open',
         onAction: () => moveGarage(garageId, false),

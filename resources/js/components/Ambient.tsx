@@ -68,7 +68,7 @@ function AmbientInfo({ events, weather }: { events: ScheduledEvent[]; weather: F
                 )}
                 <div className="amb-who">
                     {household.members.map((person) => (
-                        <Avatar key={person.id} person={person} size={34} away={!person.home} />
+                        <Avatar key={person.id} person={person} size={34} />
                     ))}
                 </div>
             </div>

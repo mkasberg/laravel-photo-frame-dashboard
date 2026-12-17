@@ -75,7 +75,6 @@ test('the shopping tile follows the list', async ({ dashboard, page }) => {
     await expect(page.locator('.h-recent li').first()).toHaveText('Blueberries');
 });
 
-test('the household shows who is home and who is on the way', async ({ page }) => {
-    await expect(page.locator('.h-who', { hasText: 'Wes' })).toContainText('ETA 12 min');
-    await expect(page.locator('.h-who.is-home')).toHaveCount(2);
+test('the household lists everyone by name, in their colours', async ({ page }) => {
+    await expect(page.locator('.h-who')).toHaveText(['WWes', 'CClaudia', 'BBuzzsaw', 'SSkidmark']);
 });

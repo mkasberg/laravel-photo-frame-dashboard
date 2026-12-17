@@ -1,0 +1,32 @@
+# Your household: copy this file to household.toml (git-ignored) and fill it in. The server reads it on
+# every request, so a change shows on the frame's next refresh. Point HOUSEHOLD_FILE elsewhere to keep it
+# outside the checkout; `npm run deploy` copies household.toml to the stack on the server.
+#
+# calendar is a Google Calendar's secret address in iCal format, from the calendar's settings
+# (Settings and sharing → Integrate calendar). It's read-only, and anyone with it can read the calendar,
+# so keep it out of git. The page never sees it. Any other iCal feed works too.
+
+# Everyone: the colour of events that include the whole household, and an optional shared calendar
+# whose events all belong to everyone.
+[family]
+name = "Family"
+color = "#111111"
+# calendar = "https://calendar.google.com/calendar/ical/.../private-.../basic.ics"
+
+# One [[people]] entry per person, in the order the page shows them. Names must be distinct.
+[[people]]
+name = "Wes"
+color = "#2D5BFF"
+# calendar = "https://calendar.google.com/calendar/ical/.../private-.../basic.ics"
+
+[[people]]
+name = "Claudia"
+color = "#E4007C"
+
+[[people]]
+name = "Buzzsaw"
+color = "#00A36C"
+
+[[people]]
+name = "Skidmark"
+color = "#FFB000"

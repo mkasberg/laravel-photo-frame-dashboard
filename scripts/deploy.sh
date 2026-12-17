@@ -11,7 +11,8 @@
 #   DEPLOY_STACKS=/opt/stacks       (Dockge's stacks directory)
 # and passes on the dashboard's own settings, when set:
 #   WEATHER_LATITUDE, WEATHER_LONGITUDE, IMMICH_URL, IMMICH_API_KEY (see .env.example)
-# They are written into the stack's compose.yaml on the host, so Dockge shows them.
+# They are written into the stack's compose.yaml on the host, so Dockge shows them. household.toml, when
+# there is one, is copied beside it and mounted into the container.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -34,6 +35,11 @@ for key in WEATHER_LATITUDE WEATHER_LONGITUDE IMMICH_URL IMMICH_API_KEY; do
     if [ -n "${!key:-}" ]; then settings+=$'\n'"            $key: '${!key}'"; fi
 done
 
+household=""
+if [ -f household.toml ]; then
+    household=$'\n'"            - ./household.toml:/app/household.toml:ro"
+fi
+
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "Note: uncommitted changes are not deployed; deploying $revision." >&2
 fi
@@ -45,6 +51,10 @@ git archive --format=tar HEAD |
 # /opt/stacks is usually root-owned; the docker group can create the stack directory without sudo.
 ssh "$DEPLOY_HOST" "test -d $stacks/$stack || docker run --rm --user 0 --entrypoint install \
     -v $stacks:/stacks $image -d -o \$(id -u) -g \$(id -g) /stacks/$stack"
+
+if [ -n "$household" ]; then
+    ssh "$DEPLOY_HOST" "cat > $stacks/$stack/household.toml && chmod 644 $stacks/$stack/household.toml" < household.toml
+fi
 
 ssh "$DEPLOY_HOST" "cat > $stacks/$stack/compose.yaml" <<YAML
 # Written by scripts/deploy.sh, which builds the image on this host from the repository.
@@ -59,7 +69,7 @@ services:
             # Requests for any other host get 400 Bad Request.
             APP_URL: $url$settings
         volumes:
-            - storage:/app/storage
+            - storage:/app/storage$household
 
 volumes:
     storage:

@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { personStyle } from '@/lib/household';
 import type { Person } from '@/types/dashboard';
 
-export default function Avatar({ person, size = 48, away = false }: { person: Person; size?: number; away?: boolean }) {
+export default function Avatar({ person, size = 48 }: { person: Person; size?: number }) {
     const style: CSSProperties = {
         ...personStyle(person),
         width: size,
@@ -12,7 +12,7 @@ export default function Avatar({ person, size = 48, away = false }: { person: Pe
     };
 
     return (
-        <span className={`avatar${away ? ' avatar--away' : ''}`} style={style}>
+        <span className="avatar" style={style}>
             {person.id === 'family' ? '★' : person.name[0]}
         </span>
     );

@@ -6,11 +6,11 @@ import { personIn } from './household';
 
 export type ScheduledEvent = Omit<CalendarEvent, 'start' | 'end'> & { start: Date; end: Date };
 
-export type CalendarMode = 'normal' | 'empty' | 'busy';
+export type CalendarMode = 'normal' | 'empty';
 
-/** The events to show: the demo can hide today's events or pile extra ones on. */
-export function scheduleFor(events: CalendarEvent[], extras: CalendarEvent[], mode: CalendarMode): ScheduledEvent[] {
-    const parsed = (mode === 'busy' ? events.concat(extras) : events).map(parseEvent);
+/** The events to show: the demo can hide today's events. */
+export function scheduleFor(events: CalendarEvent[], mode: CalendarMode): ScheduledEvent[] {
+    const parsed = events.map(parseEvent);
     if (mode !== 'empty') return parsed;
 
     const today = now();

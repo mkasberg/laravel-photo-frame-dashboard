@@ -1,41 +1,7 @@
+use laravel::http::client;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::Value;
-
-#[laravel::test]
-async fn the_household_has_four_members_and_a_family_entry(app: Application) {
-    app.get("/")
-        .await
-        .assert_inertia()
-        .component("Dashboard")
-        .has_count("people.members", 4)
-        .first("people.members", |wes| {
-            wes.equals("id", "wes")
-                .equals("name", "Wes")
-                .equals("color", "#2D5BFF")
-                .equals("rgb", "45 91 255")
-                .equals("ink", "#FFFFFF")
-                .equals("age", json!(null))
-                .equals("home", false)
-                .equals("status", "Driving home")
-                .equals("etaMinutes", 12)
-        })
-        .scope("people.members.3", |skidmark| {
-            skidmark
-                .equals("id", "skidmark")
-                .equals("age", 6)
-                .equals("ink", "#111111")
-                .equals("etaMinutes", json!(null))
-                .etc()
-        })
-        .equals(
-            "people.family",
-            json!({
-                "id": "family", "name": "Family", "color": "#111111", "rgb": "17 17 17", "ink": "#FFFFFF",
-                "age": null, "home": true, "status": "", "etaMinutes": null,
-            }),
-        );
-}
 
 #[laravel::test]
 async fn the_forecast_has_an_entry_for_each_hour(app: Application) {
@@ -152,17 +118,24 @@ async fn partial_reloads_only_compute_the_props_they_ask_for(app: Application) {
 fn pinned_to_june_tenth() -> Application {
     app::testing::configure()
         .with_env("DASHBOARD_NOW", "2026-06-10T19:18:00Z")
+        .with_env("HOUSEHOLD_FILE", "tests/fixtures/calendars/household.toml")
         .create()
 }
 
 #[laravel::test(app = pinned_to_june_tenth)]
 async fn dashboard_now_pins_the_day_the_data_is_laid_out_on(app: Application) {
+    let _http = client::fake().with(
+        "calendars.test/skidmark.ics",
+        include_str!("fixtures/calendars/skidmark.ics"),
+    );
+
+    // Months before December 2026, but within the calendar's reach of June 10.
     app.get("/")
         .await
         .assert_inertia()
         .satisfies("calendar.events", |events: Vec<Value>| {
             events
                 .iter()
-                .any(|event| event["title"] == "Dentist" && event["start"] == "2026-06-10T16:00:00Z")
+                .any(|event| event["title"] == "Piano lesson" && event["start"] == "2026-05-04T19:45:00Z")
         });
 }

@@ -3,7 +3,6 @@ pub mod climate;
 pub mod dashboard;
 pub mod device_states;
 pub mod devices;
-pub mod events;
 pub mod groceries;
 pub mod media;
 pub mod photos;

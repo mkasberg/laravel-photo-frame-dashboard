@@ -18,7 +18,6 @@ const TIMES = [
 const CALENDAR_MODES: { mode: CalendarMode; label: string }[] = [
     { mode: 'normal', label: 'Normal day' },
     { mode: 'empty', label: 'Empty day' },
-    { mode: 'busy', label: 'Overloaded' },
 ];
 
 /** The hidden demo controls: hold the rail clock, or press D. */

@@ -230,11 +230,6 @@ button.card:active,
     line-height: 1;
     padding-top: 0.22em;
 }
-.avatar--away {
-    background: transparent;
-    color: var(--c);
-    box-shadow: inset 0 0 0 3px var(--c);
-}
 .dots {
     display: inline-flex;
     gap: 4px;
@@ -289,20 +284,6 @@ button.card:active,
 .icon-btn:active {
     background: var(--paper-2);
 }
-.fab {
-    width: 72px;
-    height: 72px;
-    flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--ink);
-    color: var(--paper);
-}
-.fab:active {
-    transform: scale(0.9);
-}
-
 .seg {
     display: inline-flex;
     background: var(--paper-2);
@@ -372,10 +353,6 @@ button.card:active,
 .chip.is-on {
     background: var(--ink);
     color: var(--paper);
-}
-.chip--ghost {
-    background: transparent;
-    border: 2px solid var(--line);
 }
 .evs .chip,
 .chip[style] {

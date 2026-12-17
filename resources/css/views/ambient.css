@@ -93,9 +93,6 @@
     display: flex;
     gap: 8px;
 }
-.amb-who .avatar--away {
-    background: rgba(0, 0, 0, 0.3);
-}
 
 /* Night (dim red clock) — kept above a minimum readable brightness */
 .night {

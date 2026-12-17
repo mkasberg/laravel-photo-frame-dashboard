@@ -9,10 +9,6 @@ export type Person = {
     color: string;
     rgb: string;
     ink: string;
-    age: number | null;
-    home: boolean;
-    status: string;
-    etaMinutes: number | null;
 };
 
 export type Household = {
@@ -34,7 +30,6 @@ export type CalendarEvent = {
 
 export type Schedule = {
     events: CalendarEvent[];
-    demoExtras: CalendarEvent[];
 };
 
 export type GroceryItem = {

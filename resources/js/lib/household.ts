@@ -10,10 +10,6 @@ export const HouseholdContext = createContext<Household>({
         color: '#111111',
         rgb: '17 17 17',
         ink: '#FFFFFF',
-        age: null,
-        home: true,
-        status: '',
-        etaMinutes: null,
     },
 });
 
