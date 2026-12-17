@@ -178,17 +178,24 @@ function useStageFit() {
     return stage;
 }
 
-/** After a minute untouched, go back to Today; after two, fade to the photo frame (or the night clock). */
+/** After a minute untouched, go back to Today; after two, fade to the photo frame (or the night clock), switching between them as night starts and ends. */
 function useIdle(fast: boolean) {
     useEffect(() => {
         const toHome = fast ? 8 : 60;
         const toAmbient = fast ? 15 : 120;
         document.addEventListener('pointerdown', resetIdle, true);
+        let wasNight = isNight();
 
         const stop = onSecond(() => {
             const seconds = tickIdle();
-            if (mode.get() === 'nightdash' && seconds >= 20) return setMode('night');
-            if (mode.get() !== 'day' || takeoverStore.get()) return;
+            const current = mode.get();
+            const night = isNight();
+            // Only at the turn of the night, so a mode picked from the demo drawer stays put.
+            const turned = night !== wasNight;
+            wasNight = night;
+            if (current === 'nightdash' && seconds >= 20) return setMode(night ? 'night' : 'ambient');
+            if (turned && (current === 'night' || current === 'ambient')) return setMode(night ? 'night' : 'ambient');
+            if (current !== 'day' || takeoverStore.get()) return;
             if (seconds === toHome && view.get() !== 'home') {
                 closeSheet();
                 go('home');
@@ -196,7 +203,7 @@ function useIdle(fast: boolean) {
             if (seconds >= toAmbient) {
                 closeSheet();
                 go('home');
-                setMode(isNight() ? 'night' : 'ambient');
+                setMode(night ? 'night' : 'ambient');
             }
         });
 

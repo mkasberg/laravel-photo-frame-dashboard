@@ -33,9 +33,11 @@ export function isSameDay(a: Date, b: Date): boolean {
     return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
+/** 10 PM to 5:30 AM. */
 export function isNight(): boolean {
-    const hour = now().getHours();
-    return hour >= 22 || hour < 6;
+    const current = now();
+    const minutes = current.getHours() * 60 + current.getMinutes();
+    return minutes >= 22 * 60 || minutes < 5 * 60 + 30;
 }
 
 /** "3:45 PM", or "3:45" with `withPeriod` false. */

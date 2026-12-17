@@ -100,6 +100,34 @@ test.describe('when nobody touches it', () => {
     });
 });
 
+test.describe('just before night ends', () => {
+    test.use({ pinnedTime: '2026-06-11T09:25:00Z' });
+
+    test('the night clock gives way to the photo frame at 5:30 AM', async ({ dashboard, page }) => {
+        await dashboard.open();
+
+        await dashboard.advance(121_000);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'night');
+
+        await dashboard.advance(180_000);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+    });
+});
+
+test.describe('just before night starts', () => {
+    test.use({ pinnedTime: '2026-06-11T01:55:00Z' });
+
+    test('the photo frame gives way to the night clock at 10 PM', async ({ dashboard, page }) => {
+        await dashboard.open();
+
+        await dashboard.advance(121_000);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+
+        await dashboard.advance(180_000);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'night');
+    });
+});
+
 test('demo controls change the time of day', async ({ dashboard, page }) => {
     await dashboard.open();
     const controls = await dashboard.openDemoControls();
