@@ -2,14 +2,14 @@ import { expect, test, type Dashboard } from './fixtures';
 
 const slide = (dashboard: Dashboard) => dashboard.page.locator('.slide.is-in');
 
-/** Taps Next until a slide shows the sample photo named `seed`. */
-async function showPhoto(dashboard: Dashboard, seed: string): Promise<void> {
+/** Taps Next until a slide shows the photo `id` from tests/fixtures/photos. */
+async function showPhoto(dashboard: Dashboard, id: string): Promise<void> {
     for (let taps = 0; taps < 25; taps++) {
-        if ((await slide(dashboard).locator(`img[src="/images/photos/${seed}.jpg"]`).count()) > 0) return;
+        if ((await slide(dashboard).locator(`img[src="/photos/${id}"]`).count()) > 0) return;
         await dashboard.page.locator('.ph-bottom').getByRole('button', { name: 'Next' }).tap();
         await dashboard.advance(2_600);
     }
-    throw new Error(`${seed} never came up`);
+    throw new Error(`${id} never came up`);
 }
 
 test.beforeEach(async ({ dashboard }) => {
@@ -45,7 +45,7 @@ test('portraits taken the same day are paired', async ({ dashboard, page }) => {
     await page.locator('.ph-top .seg').getByRole('button', { name: 'Pair' }).tap();
     await showPhoto(dashboard, 'pancakes');
 
-    await expect(slide(dashboard).locator('img[src="/images/photos/sugar-shack.jpg"]')).toHaveCount(1);
+    await expect(slide(dashboard).locator('img[src="/photos/sugar-shack"]')).toHaveCount(1);
 });
 
 test('there is no favourite button', async ({ page }) => {

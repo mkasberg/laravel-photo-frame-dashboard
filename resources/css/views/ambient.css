@@ -90,6 +90,20 @@
     font-size: 72px;
     line-height: 0.8;
 }
+.amb-off {
+    position: absolute;
+    top: 48px;
+    left: 60px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 22px;
+    color: rgba(255, 255, 255, 0.6);
+}
+.amb-wx.is-off small {
+    max-width: none;
+    color: rgba(255, 255, 255, 0.7);
+}
 .amb-wx small {
     font-family: var(--serif);
     font-size: 26px;
@@ -158,7 +172,7 @@
 .nt-line b {
     color: #c22c1c;
 }
-.nt-lock {
+.nt-secure {
     margin-top: 18px;
     font-size: 18px;
     display: flex;

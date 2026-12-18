@@ -112,6 +112,8 @@ export type Forecast = {
     hourly: { hour: number; temperature: number; condition: Condition; precipitationChance: number }[];
 };
 
+export type Weather = { status: 'unconfigured' } | { status: 'unreachable' } | ({ status: 'online' } & Forecast);
+
 export type Photo = {
     id: string;
     url: string;
@@ -120,11 +122,17 @@ export type Photo = {
     takenOn: string;
 };
 
+/** The favourites in Immich. */
+export type PhotoLibrary =
+    | { status: 'unconfigured' }
+    | { status: 'unreachable' }
+    | { status: 'online'; photos: Photo[] };
+
 export type DashboardProps = {
     people: Household;
     calendar: Schedule;
     groceries: GroceryList;
     homeControl: HomeControl;
-    weather: Forecast;
-    photos: Photo[];
+    weather: Weather;
+    photos: PhotoLibrary;
 };

@@ -27,6 +27,7 @@ async fn the_forecast_comes_from_open_meteo_in_fahrenheit_and_mph(app: Applicati
         .cookie("tz", "America/Denver")
         .await
         .assert_inertia()
+        .equals("weather.status", "online")
         .equals("weather.high", 42)
         .equals("weather.low", 24)
         .equals("weather.feelsLike", 33)
@@ -120,4 +121,26 @@ async fn a_day_missing_an_hour_still_has_twenty_four(app: Application) {
             "weather.hourly.2",
             json!({ "hour": 2, "temperature": 35, "condition": "cloud", "precipitationChance": 1 }),
         );
+}
+
+#[laravel::test(app = in_denver)]
+async fn an_outage_with_nothing_to_fall_back_on_says_so(app: Application) {
+    let _http = client::fake().with("api.open-meteo.com/*", 503);
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("weather", json!({ "status": "unreachable" }));
+}
+
+#[laravel::test]
+async fn without_a_location_the_dashboard_says_the_weather_isnt_set_up(app: Application) {
+    let http = client::fake();
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("weather", json!({ "status": "unconfigured" }));
+
+    http.assert_nothing_sent();
 }

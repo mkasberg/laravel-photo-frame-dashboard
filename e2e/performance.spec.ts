@@ -7,6 +7,8 @@ import { expect, test } from './fixtures';
 
 test('hidden screens stay still while time passes and the page refreshes', async ({ dashboard, page }) => {
     await dashboard.open();
+    // Let the other screens finish building in the background first.
+    await dashboard.advance(5_000);
 
     await page.evaluate(() => {
         const state = window as { hiddenMutations?: number };

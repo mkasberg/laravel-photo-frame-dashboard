@@ -1,8 +1,8 @@
 //! The data behind each area of the dashboard.
 //!
 //! Every module here owns one area (calendar, groceries, ...) and is the only place its data
-//! comes from. They ship with the demo's sample data, held in memory. To use real data, change the
-//! module's functions to call an API or query a model; the handlers and pages stay as they are.
+//! comes from: the household's own services, never sample data. An area whose service isn't set up
+//! or can't be reached says so, and the page shows that in its place.
 
 pub mod calendar;
 pub mod groceries;
@@ -58,9 +58,7 @@ impl Today {
 
     /// The date `days` from today.
     pub fn day(&self, days: i64) -> civil::Date {
-        self.date
-            .checked_add(days.days())
-            .expect("sample dates stay within range")
+        self.date.checked_add(days.days()).expect("dates stay within range")
     }
 
     /// The instant at `hour:minute` local time, `days` from today.
@@ -68,7 +66,7 @@ impl Today {
         self.day(days)
             .at(hour, minute, 0, 0)
             .to_zoned_datetime(self.timezone.clone())
-            .expect("sample times exist in the time zone")
+            .expect("local times exist in the time zone")
             .timestamp()
     }
 

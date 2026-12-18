@@ -19,8 +19,9 @@ The original demo is a static page with its data baked into the browser. This po
 behind a real server, built with [Laravel for Rust](https://laravel.com/rust):
 
 - **A functional server for the data.** Every list, event and device lives on the server and
-  every tap is a real request. Swap the sample data for an API (fetched and translated server-side,
-  so keys never reach the frame) or a database model without touching the page.
+  every tap is a real request. Each area reads a real service (fetched and translated server-side,
+  so keys never reach the frame), and one that isn't set up or can't be reached says so in its place
+  on the screen rather than showing anything made up.
 - **Works great with agents.** The server is small, typed and conventional: one Rust module per
   domain in `src/dashboard/`, thin handlers, validated input, and feature tests for every endpoint.
   Point a coding agent at it and ask for "my real calendar" or "groceries from our database"; the
@@ -50,15 +51,19 @@ The fun part is replacing the rest with your own life.
    page the way the frame does; the agent runs them to know its change works.
 4. **Deploy your fork** to your homelab (below) and point your frame at it.
 
-Each area's data lives in one module in `src/dashboard/`. Swap its sample data for an API call (made
-on the server, so keys never reach the frame) or a database model; the screens don't change.
+Each area's data lives in one module in `src/dashboard/`. Point it at another API (called on the
+server, so keys never reach the frame) or a database model; the screens don't change.
 
 **People and calendars** come from `household.toml` (or the file `HOUSEHOLD_FILE` names). With Docker,
 mount it at `/app/household.toml` (see `compose.yaml`).
 
 **Weather** is already real: set `WEATHER_LATITUDE` and `WEATHER_LONGITUDE` (in `.env`, or in
 `compose.yaml`'s `environment`) and the server fetches the forecast from [Open-Meteo](https://open-meteo.com)
-(free, no key) at most every 15 minutes, in °F and mph. Without them it shows sample weather.
+(free, no key) at most every 15 minutes, in °F and mph. Without them the weather says it isn't set up.
+
+**Photos** are your favourites in [Immich](https://immich.app). Set `IMMICH_URL` and `IMMICH_API_KEY`
+(see `.env.example`); the server keeps each image, so the frame never talks to Immich. Without them, the
+photo spots say photos aren't connected.
 
 **The Home screen** shows a thermostat and a few sensors from [Home Assistant](https://www.home-assistant.io).
 Set `HOME_ASSISTANT_URL`, `HOME_ASSISTANT_TOKEN` (a long-lived access token from your Home Assistant
@@ -69,6 +74,7 @@ Home Assistant, so the token never reaches the frame. Without it, the screen say
 A door, garage door (`binary_sensor` with that device class) or `lock` among the sensors that is open or
 unlocked turns Today's Home tile red and shows on the photo frame. After dark, by Home Assistant's
 `sun.sun`, it takes over Next Up and runs along the bottom of the photo frame and the night clock.
+While every garage door is closed, the night clock says so.
 
 **The shopping list** lives in Home Assistant's to-do lists too, so it's the same list as in its app.
 `HOME_ASSISTANT_SHOPPING_LISTS` names the `todo` entities, one per store (comma-separated, each
@@ -115,8 +121,7 @@ git remote add dokku dokku@<host>:home-hq && git push dokku main
 with `APP_KEY` set (`home-hq key:generate --show`) and `SERVER_HOST=0.0.0.0`. Keep it running with
 systemd or similar.
 
-Then open `http://<host>:8000/`. The sample data lives in memory and resets when the server restarts.
-To show it on a frame, save that URL in the kiosk app (see the original project's
+Then open `http://<host>:8000/`. To show it on a frame, save that URL in the kiosk app (see the original project's
 `dashboard/kiosk/README.md`). Frames on old Android can't verify modern HTTPS certificates, so plain
 HTTP on your home network is the dependable choice.
 
@@ -159,8 +164,7 @@ uses to check its own work.
 | `resources/js/views/` | One component per screen. |
 | `resources/css/` | The original's plain CSS. |
 
-Hold the clock in the sidebar (or press **D**) for demo controls: time of day, ambient and night
-modes, an empty day, and a leak alert.
+With a keyboard, **A** shows the photo frame, **N** the night clock, and **1–5** switch screens.
 
 ## License
 

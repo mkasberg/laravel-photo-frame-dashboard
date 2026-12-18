@@ -1,68 +1,6 @@
 use laravel::http::client;
 use laravel::testing::prelude::*;
-use laravel::time::Timestamp;
 use serde_json::Value;
-
-#[laravel::test]
-async fn the_forecast_has_an_entry_for_each_hour(app: Application) {
-    app.get("/")
-        .await
-        .assert_inertia()
-        .equals("weather.high", 63)
-        .equals("weather.low", 46)
-        .equals("weather.feelsLike", 28)
-        .equals("weather.humidity", 71)
-        .equals("weather.windMph", 11)
-        .has_count("weather.hourly", 24)
-        .equals(
-            "weather.hourly.0",
-            json!({ "hour": 0, "temperature": 48, "condition": "moon", "precipitationChance": 0 }),
-        )
-        .equals(
-            "weather.hourly.17",
-            json!({ "hour": 17, "temperature": 55, "condition": "rain", "precipitationChance": 90 }),
-        );
-}
-
-#[laravel::test]
-async fn the_photo_library_has_sample_photos(app: Application) {
-    app.get("/")
-        .await
-        .assert_inertia()
-        .has_count("photos", 20)
-        .scope("photos.2", |photo| {
-            photo
-                .equals("id", "maya-kite")
-                .equals("url", "/images/photos/maya-kite.jpg")
-                .equals("thumbnailUrl", "/images/photos/maya-kite-sm.jpg")
-                .equals("orientation", "portrait")
-                .equals("takenOn", "2024-05-19")
-        });
-}
-
-#[laravel::test]
-async fn on_this_day_photos_use_todays_date_in_the_browsers_time_zone(app: Application) {
-    // 03:00 UTC on March 5 is still March 4 in Los Angeles.
-    app.travel_to("2026-03-05T03:00:00Z".parse::<Timestamp>().unwrap());
-
-    app.get("/")
-        .cookie("tz", "America/Los_Angeles")
-        .await
-        .assert_inertia()
-        .equals("photos.0.takenOn", "2021-03-04")
-        .equals("photos.7.takenOn", "2019-03-04");
-}
-
-#[laravel::test]
-async fn on_this_day_photos_fall_back_to_february_28_on_a_leap_day(app: Application) {
-    app.travel_to("2028-02-29T17:00:00Z".parse::<Timestamp>().unwrap());
-
-    app.get("/")
-        .await
-        .assert_inertia()
-        .equals("photos.0.takenOn", "2021-02-28")
-        .equals("photos.7.takenOn", "2019-02-28");
-}
 
 #[laravel::test]
 async fn partial_reloads_only_compute_the_props_they_ask_for(app: Application) {
@@ -74,9 +12,7 @@ async fn partial_reloads_only_compute_the_props_they_ask_for(app: Application) {
         .missing("people")
         .missing("calendar")
         .missing("groceries");
-    page.reload_only(&["photos"])
-        .await
-        .satisfies("photos", |photos: Vec<Value>| photos.len() == 20);
+    page.reload_only(&["photos"]).await.has("photos").missing("weather");
 }
 
 fn pinned_to_june_tenth() -> Application {

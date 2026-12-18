@@ -3,34 +3,17 @@ import { createContext, useContext, useSyncExternalStore } from 'react';
 // One ticker for the whole app. Components subscribe to the minute (or second) they need, so a clock
 // tick repaints only what shows the time, and views that are hidden don't subscribe at all.
 
-let offset = 0;
 let lastMinute = minuteKey();
 let lastSecond = secondKey();
 const minuteListeners = new Set<() => void>();
 const secondListeners = new Set<() => void>();
 
 export function now(): Date {
-    return new Date(Date.now() + offset);
-}
-
-/** Moves the demo clock to `hour:minute` today, or back to real time with `null`. */
-export function setDemoTime(time: { hour: number; minute: number } | null): void {
-    if (time === null) {
-        offset = 0;
-    } else {
-        const target = new Date();
-        target.setHours(time.hour, time.minute, 0, 0);
-        offset = target.getTime() - Date.now();
-    }
-    tick(true);
-}
-
-export function isDemoTime(): boolean {
-    return offset !== 0;
+    return new Date();
 }
 
 export function startClock(): void {
-    setInterval(() => tick(false), 1000);
+    setInterval(tick, 1000);
 }
 
 export function onSecond(listener: () => void): () => void {
@@ -67,23 +50,23 @@ export function useSecond(): number {
     return useSyncExternalStore(active ? onSecond : noSubscription, () => lastSecond);
 }
 
-function tick(force: boolean): void {
+function tick(): void {
     lastSecond = secondKey();
     secondListeners.forEach((listener) => listener());
 
     const minute = minuteKey();
-    if (force || minute !== lastMinute) {
+    if (minute !== lastMinute) {
         lastMinute = minute;
         minuteListeners.forEach((listener) => listener());
     }
 }
 
 function minuteKey(): number {
-    return Math.floor((Date.now() + offset) / 60000);
+    return Math.floor(Date.now() / 60000);
 }
 
 function secondKey(): number {
-    return Math.floor((Date.now() + offset) / 1000);
+    return Math.floor(Date.now() / 1000);
 }
 
 function noSubscription(): () => void {

@@ -1,6 +1,7 @@
 //! The forecast for the household's location, from Open-Meteo (free, no key), in °F and mph.
 //!
-//! Without `WEATHER_LATITUDE` and `WEATHER_LONGITUDE` (the demo and the tests), it is sample data.
+//! Without `WEATHER_LATITUDE` and `WEATHER_LONGITUDE`, or while Open-Meteo can't be reached and there's
+//! no recent forecast to fall back on, the screen says so rather than showing anything made up.
 
 use laravel::cache;
 use laravel::http::client;
@@ -8,7 +9,16 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::Today;
-use crate::config::services::Weather;
+use crate::config::services;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum Weather {
+    /// `WEATHER_LATITUDE` or `WEATHER_LONGITUDE` isn't set.
+    Unconfigured,
+    Unreachable,
+    Online(Forecast),
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,14 +42,12 @@ pub struct Hour {
     pub precipitation_chance: u8,
 }
 
-const OPEN_METEO: &str = "https://api.open-meteo.com/v1/forecast";
-
 /// Kept for two days, so a provider outage shows the last forecast rather than an error.
 const LAST_GOOD: &str = "weather:last-good";
 
-pub async fn forecast(today: &Today) -> laravel::Result<Forecast> {
+pub async fn forecast(today: &Today) -> laravel::Result<Weather> {
     let Some((latitude, longitude)) = location() else {
-        return Ok(sample());
+        return Ok(Weather::Unconfigured);
     };
     let timezone = today.timezone.iana_name().unwrap_or("UTC").to_owned();
     let date = today.date.to_string();
@@ -54,24 +62,26 @@ pub async fn forecast(today: &Today) -> laravel::Result<Forecast> {
     .await;
 
     match fetched {
-        Ok(forecast) => Ok(forecast),
+        Ok(forecast) => Ok(Weather::Online(forecast)),
         Err(error) => {
             tracing::warn!(%error, "couldn't fetch the forecast");
-            cache::get(LAST_GOOD).await?.ok_or(error)
+            let last_good: Option<Forecast> = cache::get(LAST_GOOD).await?;
+            Ok(last_good.map_or(Weather::Unreachable, Weather::Online))
         }
     }
 }
 
 fn location() -> Option<(String, String)> {
     let config = laravel::config();
-    let weather = config.section::<Weather>();
+    let weather = config.section::<services::Weather>();
     let set = |value: &Option<String>| value.clone().filter(|value| !value.trim().is_empty());
 
     Some((set(&weather.latitude)?, set(&weather.longitude)?))
 }
 
 async fn fetch(latitude: &str, longitude: &str, timezone: &str, date: &str) -> laravel::Result<Forecast> {
-    let response: OpenMeteo = client::get(OPEN_METEO)
+    let url = laravel::config().section::<services::Weather>().url.clone();
+    let response: OpenMeteo = client::get(url)
         .query([
             ("latitude", latitude),
             ("longitude", longitude),
@@ -197,36 +207,5 @@ fn condition(code: u8, is_day: bool) -> &'static str {
         71..=77 | 85 | 86 => "snow",
         51..=67 | 80..=82 | 95..=99 => "rain",
         _ => "cloud",
-    }
-}
-
-const TEMPERATURES: [i32; 24] = [
-    48, 48, 46, 46, 46, 46, 48, 50, 52, 54, 55, 59, 61, 63, 61, 59, 57, 55, 54, 54, 52, 50, 50, 48,
-];
-const PRECIPITATION: [u8; 24] = [
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 10, 20, 25, 40, 80, 90, 70, 55, 20, 10, 0, 0,
-];
-const CONDITIONS: [&str; 24] = [
-    "moon", "moon", "moon", "moon", "moon", "moon", "partly", "partly", "sun", "sun", "sun", "partly", "partly",
-    "cloud", "cloud", "cloud", "rain", "rain", "rain", "rain", "cloud", "cloud", "moon", "moon",
-];
-
-fn sample() -> Forecast {
-    let hourly = (0..24)
-        .map(|hour| Hour {
-            hour: hour as u8,
-            temperature: TEMPERATURES[hour],
-            condition: CONDITIONS[hour].to_owned(),
-            precipitation_chance: PRECIPITATION[hour],
-        })
-        .collect();
-
-    Forecast {
-        high: 63,
-        low: 46,
-        feels_like: 28,
-        humidity: 71,
-        wind_mph: 11,
-        hourly,
     }
 }

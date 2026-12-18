@@ -1,4 +1,4 @@
-import type { Photo } from '@/types/dashboard';
+import type { Photo, PhotoLibrary } from '@/types/dashboard';
 
 import { now } from './clock';
 import { dayStart, month } from './format';
@@ -15,6 +15,21 @@ export type Slide = {
     drift: { dx: string; dy: string }[];
     tilt: string;
 };
+
+const NO_PHOTOS: Photo[] = [];
+
+/** The photos to show: none unless Immich answered. Always the same empty list, so memoized slideshows stay put. */
+export function libraryPhotos(library: PhotoLibrary): Photo[] {
+    return library.status === 'online' && library.photos.length ? library.photos : NO_PHOTOS;
+}
+
+/** Why there are no photos to show, or null when there are. */
+export function photoTrouble(library: PhotoLibrary): string | null {
+    if (library.status === 'unconfigured') return 'Photos aren’t connected';
+    if (library.status === 'unreachable') return 'Can’t reach the photos';
+    if (!library.photos.length) return 'No favourites yet';
+    return null;
+}
 
 export type PhotoMeta = { date: string; monthYear: string; kicker: string; onThisDay: boolean };
 

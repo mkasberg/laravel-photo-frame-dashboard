@@ -57,23 +57,22 @@ test('saving a change keeps the screen in the URL, so a reload comes back to it'
     expect(new URL(page.url()).hash).toBe('#shopping');
 });
 
-test('shows the startup tip once', async ({ dashboard }) => {
-    await dashboard.open('home', { tip: true });
+test('shows no tips or demo controls', async ({ dashboard, page }) => {
+    await dashboard.open();
 
-    await dashboard.advance(1_500);
-    await expect(dashboard.toast).toContainText('press and hold the clock');
-    await dashboard.advance(6_500);
+    await dashboard.advance(8_000);
     await expect(dashboard.toast).toHaveCount(0);
+    await page.keyboard.press('d');
+    await expect(page.locator('.demo, .demo-panel')).toHaveCount(0);
 });
 
 test.describe('when nobody touches it', () => {
     test('goes back to Today after a minute', async ({ dashboard, page }) => {
         await dashboard.open('shopping');
 
-        // The countdown started at load, and opening the page already ran 7.5 s of it.
-        await dashboard.advance(45_000);
+        await dashboard.advance(55_000);
         await expect(page.locator('.rail-item.is-active')).toHaveText('Shopping');
-        await dashboard.advance(10_000);
+        await dashboard.advance(6_000);
         await expect(page.locator('.rail-item.is-active')).toHaveText('Today');
     });
 
@@ -137,12 +136,13 @@ test.describe('when nobody touches it', () => {
         await expect(slide.locator('.polaroid figcaption span')).toHaveText(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
         await expect(slide.locator('.cap--corner')).toHaveCount(0);
     });
+});
 
-    test('shows the night clock late at night, and a tap shows the dashboard briefly', async ({ dashboard, page }) => {
+test.describe('late at night', () => {
+    test.use({ pinnedTime: '2026-06-11T03:40:00Z' });
+
+    test('shows the night clock, and a tap shows the dashboard briefly', async ({ dashboard, page }) => {
         await dashboard.open();
-        const controls = await dashboard.openDemoControls();
-        await controls.getByRole('button', { name: '11:40 PM' }).click();
-        await controls.locator('.demo-x').click();
 
         await dashboard.advance(121_000);
         await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'night');
@@ -190,7 +190,7 @@ test.describe('in busy hours', () => {
     test('goes back to Today but keeps it up instead of fading to the photo frame', async ({ dashboard, page }) => {
         await dashboard.open('shopping');
 
-        await dashboard.advance(55_000);
+        await dashboard.advance(61_000);
         await expect(page.locator('.rail-item.is-active')).toHaveText('Today');
         await dashboard.advance(300_000);
         await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'day');
@@ -234,16 +234,6 @@ test.describe('just before busy hours end', () => {
         await dashboard.advance(180_000);
         await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
     });
-});
-
-test('demo controls change the time of day', async ({ dashboard, page }) => {
-    await dashboard.open();
-    const controls = await dashboard.openDemoControls();
-
-    await controls.getByRole('button', { name: '7:10 AM' }).click();
-    await expect(page.locator('.h-time')).toHaveText('7:10AM');
-    await controls.getByRole('button', { name: 'Real time' }).click();
-    await expect(page.locator('.h-time')).toHaveText('3:18PM');
 });
 
 test('picks up changes made elsewhere within 90 seconds', async ({ dashboard, page, context }) => {

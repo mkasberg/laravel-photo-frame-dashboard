@@ -31,14 +31,15 @@ test('photo frame mode', async ({ dashboard, page }) => {
     await expect(page).toHaveScreenshot('ambient.png');
 });
 
-test('night clock', async ({ dashboard, page }) => {
-    await dashboard.open();
-    const controls = await dashboard.openDemoControls();
-    await controls.getByRole('button', { name: '11:40 PM' }).click();
-    await controls.locator('.demo-x').click();
-    await page.keyboard.press('n');
+test.describe('late at night', () => {
+    test.use({ pinnedTime: '2026-06-11T03:40:00Z' });
 
-    await expect(page).toHaveScreenshot('night.png');
+    test('night clock', async ({ dashboard, page }) => {
+        await dashboard.open();
+        await page.keyboard.press('n');
+
+        await expect(page).toHaveScreenshot('night.png');
+    });
 });
 
 test('door left open by day', async ({ dashboard, homeAssistant, page }) => {
@@ -67,13 +68,6 @@ test('door left open after dark', async ({ dashboard, homeAssistant, page }) => 
 
     await page.keyboard.press('n');
     await expect(page).toHaveScreenshot('night-door.png');
-});
-
-test('demo controls', async ({ dashboard, page }) => {
-    await dashboard.open();
-    await dashboard.openDemoControls();
-
-    await expect(page).toHaveScreenshot('demo-controls.png');
 });
 
 test('event sheet', async ({ dashboard, page }) => {

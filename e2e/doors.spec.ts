@@ -74,6 +74,14 @@ test('after dark an open garage takes over Next Up and the bottom of the photo f
     await expect(page.locator('.amb-info')).toHaveClass(/is-lifted/);
 });
 
+test('the night clock says the garage is closed', async ({ dashboard, page }) => {
+    await dashboard.open();
+    await page.keyboard.press('n');
+
+    await expect(page.locator('.nt-secure')).toHaveText('Garage closed');
+    await expect(page.locator('.night')).not.toContainText(/locked|alarm/i);
+});
+
 test('the night clock shows an open door in place of the all-clear', async ({ dashboard, homeAssistant, page }) => {
     openGarage(homeAssistant);
     sunset(homeAssistant);
@@ -81,7 +89,32 @@ test('the night clock shows an open door in place of the all-clear', async ({ da
     await page.keyboard.press('n');
 
     await expect(page.locator('.night .door-strip')).toContainText('Garage is open');
-    await expect(page.locator('.nt-lock')).toHaveCount(0);
+    await expect(page.locator('.nt-secure')).toHaveCount(0);
+});
+
+test('the night clock claims nothing about the garage when its state is unknown', async ({
+    dashboard,
+    homeAssistant,
+    page,
+}) => {
+    homeAssistant.set('binary_sensor.garage_door', { state: 'unavailable' });
+    await dashboard.open();
+    await page.keyboard.press('n');
+
+    await expect(page.locator('.nt-time')).toBeVisible();
+    await expect(page.locator('.nt-secure')).toHaveCount(0);
+});
+
+test.describe('without Home Assistant', () => {
+    test.use({ homeAssistantConfigured: false });
+
+    test('the night clock claims nothing about the garage', async ({ dashboard, page }) => {
+        await dashboard.open();
+        await page.keyboard.press('n');
+
+        await expect(page.locator('.nt-time')).toBeVisible();
+        await expect(page.locator('.nt-secure')).toHaveCount(0);
+    });
 });
 
 test('the alert clears on the next refresh once the door is shut', async ({ dashboard, homeAssistant, page }) => {

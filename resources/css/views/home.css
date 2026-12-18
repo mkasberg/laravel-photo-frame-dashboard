@@ -94,6 +94,14 @@
     font-weight: 400;
     font-style: italic;
 }
+.h-wx-off {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 10px;
+    font-size: 22px;
+    color: var(--ink-2);
+}
 .h-wx-hours {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -337,6 +345,15 @@
     background: var(--paper-2);
     display: block;
     width: 100%;
+}
+.h-photo--off {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 20px;
+    color: var(--mute);
 }
 .h-photo-stage {
     position: absolute;

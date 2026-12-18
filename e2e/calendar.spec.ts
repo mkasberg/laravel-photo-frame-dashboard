@@ -22,12 +22,6 @@ async function pickMode(dashboard: Dashboard, label: string) {
     await modes(dashboard).getByRole('button', { name: label }).tap();
 }
 
-async function calendarData(dashboard: Dashboard, label: string) {
-    const controls = await dashboard.openDemoControls();
-    await controls.getByRole('button', { name: label }).click();
-    await controls.locator('.demo-x').click();
-}
-
 async function nextDays(dashboard: Dashboard, days: number) {
     for (let day = 0; day < days; day++) await dashboard.page.getByRole('button', { name: 'Next' }).tap();
 }
@@ -180,17 +174,4 @@ test('overlapping events on a busy day collapse into a "more" block', async ({ d
     await dashboard.sheet.locator('.more-row', { hasText: 'Swim make-up' }).tap();
     await expect(dashboard.sheet.locator('h2')).toHaveText('Swim make-up');
     await expect(dashboard.sheet.locator('.evs-leave')).toContainText('Leave by 4:05 PM');
-});
-
-test.describe('the demo calendar modes', () => {
-    test("Empty day clears today's timed events but keeps the all-day ones", async ({ dashboard, page }) => {
-        await calendarData(dashboard, 'Empty day');
-
-        await expect(page.locator('.cal-empty')).toContainText('Nothing on the calendar.');
-        await expect(page.locator('.cal-day .ev')).toHaveCount(0);
-        await expect(page.locator('.allday .ad', { hasText: 'Pajama Day at school' })).toBeVisible();
-
-        await calendarData(dashboard, 'Normal day');
-        await expect(lane(dashboard, 'skidmark').locator('.ev', { hasText: 'Piano lesson' })).toBeVisible();
-    });
 });

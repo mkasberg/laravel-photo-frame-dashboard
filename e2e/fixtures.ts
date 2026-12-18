@@ -1,8 +1,11 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { join } from 'node:path';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
+import { FakeImmich, FakeOpenMeteo, IMMICH_KEY } from './fake-services';
 import { FakeHomeAssistant, TOKEN } from './home-assistant';
 
 /** Wednesday, June 10, 2026 at 3:18 PM in New York: the moment the original demo was set at. */
@@ -29,16 +32,12 @@ export class Dashboard {
         });
     }
 
-    /** Opens the dashboard on `view`; by default lets the startup tip come and go first. */
-    async open(view = 'home', { tip = false } = {}): Promise<void> {
+    /** Opens the dashboard on `view`. */
+    async open(view = 'home'): Promise<void> {
         this.opened = view;
         await this.page.goto(`/#${view}`);
         await this.page.waitForFunction(() => (window as { __homeHqStarted?: boolean }).__homeHqStarted);
         await this.page.evaluate(() => document.fonts.ready);
-        if (!tip) {
-            await this.advance(7_500);
-            await expect(this.toast).toHaveCount(0);
-        }
     }
 
     /** Moves the page's clock forward, firing timers on the way. The server's clock stays put. */
@@ -63,17 +62,6 @@ export class Dashboard {
         return this.page.locator('.sheet');
     }
 
-    /** Opens the demo controls by holding the sidebar clock. */
-    async openDemoControls(): Promise<Locator> {
-        const clock = this.page.locator('.rail-clock');
-        await clock.dispatchEvent('pointerdown', { button: 0, isPrimary: true });
-        await this.advance(800);
-        await clock.dispatchEvent('pointerup', { button: 0, isPrimary: true });
-        const panel = this.page.locator('.demo-panel');
-        await expect(panel).toBeVisible();
-        return panel;
-    }
-
     /** Loads the page afresh on the view the test opened; whatever the server kept is still there. */
     async reload(): Promise<void> {
         await this.page.goto('about:blank');
@@ -85,10 +73,16 @@ type Fixtures = {
     server: Server;
     dashboard: Dashboard;
     homeAssistant: FakeHomeAssistant;
+    openMeteo: FakeOpenMeteo;
+    immich: FakeImmich;
     pinnedTime: string;
     fakeClock: boolean;
     /** Whether the server is told where Home Assistant is. */
     homeAssistantConfigured: boolean;
+    /** Whether the server is told where to forecast the weather for. */
+    weatherConfigured: boolean;
+    /** Whether the server is told where Immich is. */
+    immichConfigured: boolean;
     /** The server's `HOME_ASSISTANT_SHOPPING_LISTS`: one list, so no store picker, unless a test asks. */
     shoppingLists: string;
 };
@@ -98,6 +92,8 @@ export const test = base.extend<Fixtures>({
     // Performance tests turn this off: timing work needs the real clock.
     fakeClock: [true, { option: true }],
     homeAssistantConfigured: [true, { option: true }],
+    weatherConfigured: [true, { option: true }],
+    immichConfigured: [true, { option: true }],
     shoppingLists: ['todo.shopping_list', { option: true }],
 
     // Playwright reads a fixture's dependencies from this pattern, so it must be there even when empty.
@@ -108,11 +104,47 @@ export const test = base.extend<Fixtures>({
         await homeAssistant.stop();
     },
 
-    server: async ({ pinnedTime, homeAssistant, homeAssistantConfigured, shoppingLists }, use) => {
-        const homeAssistantUrl = homeAssistantConfigured ? await homeAssistant.start() : '';
-        const { process: child, url, output } = await startServer(pinnedTime, homeAssistantUrl, shoppingLists);
+    // eslint-disable-next-line no-empty-pattern
+    openMeteo: async ({}, use) => {
+        const openMeteo = new FakeOpenMeteo();
+        await use(openMeteo);
+        await openMeteo.stop();
+    },
+
+    // eslint-disable-next-line no-empty-pattern
+    immich: async ({}, use) => {
+        const immich = new FakeImmich();
+        await use(immich);
+        await immich.stop();
+    },
+
+    server: async (
+        {
+            pinnedTime,
+            homeAssistant,
+            homeAssistantConfigured,
+            shoppingLists,
+            openMeteo,
+            weatherConfigured,
+            immich,
+            immichConfigured,
+        },
+        use,
+    ) => {
+        const {
+            process: child,
+            url,
+            output,
+            basePath,
+        } = await startServer(pinnedTime, {
+            homeAssistantUrl: homeAssistantConfigured ? await homeAssistant.start() : '',
+            shoppingLists,
+            openMeteoUrl: weatherConfigured ? await openMeteo.start() : '',
+            immichUrl: immichConfigured ? await immich.start() : '',
+        });
         await use({ url, output });
         child.kill('SIGKILL');
+        rmSync(basePath, { recursive: true, force: true });
     },
 
     baseURL: async ({ server }, use) => {
@@ -137,14 +169,22 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
+type Services = { homeAssistantUrl: string; shoppingLists: string; openMeteoUrl: string; immichUrl: string };
+
 async function startServer(
     now: string,
-    homeAssistantUrl: string,
-    shoppingLists: string,
-): Promise<{ process: ChildProcess; url: string; output: () => string }> {
+    { homeAssistantUrl, shoppingLists, openMeteoUrl, immichUrl }: Services,
+): Promise<{ process: ChildProcess; url: string; output: () => string; basePath: string }> {
+    // Its own storage, so photos fetched from one test's Immich never turn up in another's; the page
+    // and its assets are the tree's.
+    const basePath = mkdtempSync(join(tmpdir(), 'home-hq-e2e-server-'));
+    symlinkSync(resolve('public'), join(basePath, 'public'));
+    symlinkSync(resolve('resources'), join(basePath, 'resources'));
+
     const child = spawn(BINARY, ['serve'], {
         env: {
             ...process.env,
+            APP_BASE_PATH: basePath,
             APP_ENV: 'local',
             APP_DEBUG: 'true',
             APP_KEY,
@@ -161,10 +201,11 @@ async function startServer(
             INERTIA_SSR: 'false',
             LOG_CHANNEL: 'stderr',
             LOG_LEVEL: 'error',
-            IMMICH_URL: '',
-            IMMICH_API_KEY: '',
-            WEATHER_LATITUDE: '',
-            WEATHER_LONGITUDE: '',
+            IMMICH_URL: immichUrl,
+            IMMICH_API_KEY: immichUrl ? IMMICH_KEY : '',
+            OPEN_METEO_URL: openMeteoUrl,
+            WEATHER_LATITUDE: openMeteoUrl ? '40.71' : '',
+            WEATHER_LONGITUDE: openMeteoUrl ? '-74.01' : '',
             HOME_ASSISTANT_URL: homeAssistantUrl,
             HOME_ASSISTANT_TOKEN: homeAssistantUrl ? TOKEN : '',
             HOME_ASSISTANT_THERMOSTAT: 'climate.main_floor',
@@ -193,10 +234,11 @@ async function startServer(
         child.once('exit', (code) => reject(new Error(`The server exited (${code}):\n${output}`)));
     }).catch((error: unknown) => {
         child.kill('SIGKILL');
+        rmSync(basePath, { recursive: true, force: true });
         throw error;
     });
 
-    return { process: child, url, output: () => output };
+    return { process: child, url, output: () => output, basePath };
 }
 
 /** Replaces Math.random with a seeded generator, so slideshows and layouts repeat run to run. */

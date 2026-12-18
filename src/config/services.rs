@@ -6,9 +6,13 @@ pub struct Sentry {
     pub dsn: Option<String>,
 }
 
-/// Where to forecast the weather for. Without a location, the dashboard shows sample weather.
+/// Where to forecast the weather for. Without a location, the dashboard says the weather isn't set up.
 #[derive(Debug, Clone, Section)]
 pub struct Weather {
+    /// Open-Meteo's forecast API. The end-to-end tests point it at their own.
+    #[env("OPEN_METEO_URL", default = "https://api.open-meteo.com/v1/forecast")]
+    pub url: String,
+
     #[env("WEATHER_LATITUDE")]
     pub latitude: Option<String>,
 
@@ -16,7 +20,7 @@ pub struct Weather {
     pub longitude: Option<String>,
 }
 
-/// The Immich server whose favourites the frame shows. Without both, the dashboard shows sample photos.
+/// The Immich server whose favourites the frame shows. Without both, the dashboard says photos aren't set up.
 #[derive(Debug, Clone, Section)]
 pub struct Immich {
     #[env("IMMICH_URL")]

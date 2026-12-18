@@ -171,6 +171,10 @@
     bottom: 0;
     left: 0;
 }
+.photos--off {
+    background: var(--paper);
+    color: var(--ink);
+}
 .photos.is-loud .cap {
     opacity: 1;
 }

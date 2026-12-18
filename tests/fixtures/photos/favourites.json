@@ -1,0 +1,162 @@
+[
+    {
+        "id": "tofino-surf",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2021-06-10T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "cottage-dock",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2023-08-12T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "maya-kite",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2024-05-19T12:00:00.000Z",
+        "width": 1067,
+        "height": 1600
+    },
+    {
+        "id": "otto-kite",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2024-05-19T12:00:00.000Z",
+        "width": 1067,
+        "height": 1600
+    },
+    {
+        "id": "autumn-walk",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2022-10-09T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "birthday-cake",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2025-10-12T12:00:00.000Z",
+        "width": 1067,
+        "height": 1600
+    },
+    {
+        "id": "candles-lit",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2025-10-12T12:00:00.000Z",
+        "width": 1067,
+        "height": 1600
+    },
+    {
+        "id": "mountain-lake",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2019-06-10T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "snow-day",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2024-01-21T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "beach-dunes",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2023-07-02T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "city-night",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2022-12-18T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "garden-bloom",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2025-06-08T12:00:00.000Z",
+        "width": 1067,
+        "height": 1600
+    },
+    {
+        "id": "tomato-haul",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2025-06-08T12:00:00.000Z",
+        "width": 1067,
+        "height": 1600
+    },
+    {
+        "id": "road-trip",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2024-08-04T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "campfire",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2024-08-06T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "forest-path",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2020-09-26T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "pancakes",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2026-03-14T12:00:00.000Z",
+        "width": 1067,
+        "height": 1600
+    },
+    {
+        "id": "sugar-shack",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2026-03-14T12:00:00.000Z",
+        "width": 1067,
+        "height": 1600
+    },
+    {
+        "id": "harbour-sail",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2025-07-19T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    },
+    {
+        "id": "pumpkins",
+        "type": "IMAGE",
+        "isFavorite": true,
+        "localDateTime": "2025-10-25T12:00:00.000Z",
+        "width": 1600,
+        "height": 1067
+    }
+]

@@ -3,32 +3,17 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import Ambient from '@/components/Ambient';
 import Banners from '@/components/Banners';
-import DemoDrawer from '@/components/DemoDrawer';
 import Diag from '@/components/Diag';
 import Night from '@/components/Night';
 import Rail from '@/components/Rail';
 import SheetLayer from '@/components/SheetLayer';
-import TakeoverLayer from '@/components/TakeoverLayer';
 import Toasts from '@/components/Toasts';
 import { onMinute, onSecond, ViewActive } from '@/lib/clock';
 import { isBusy, isNight } from '@/lib/format';
 import { openings } from '@/lib/home';
 import { HouseholdContext } from '@/lib/household';
-import { scheduleFor } from '@/lib/schedule';
-import {
-    closeSheet,
-    demo,
-    go,
-    mode,
-    resetIdle,
-    setMode,
-    takeoverStore,
-    tickIdle,
-    toast,
-    view,
-    VIEWS,
-    type ViewName,
-} from '@/lib/shell';
+import { parseEvent } from '@/lib/schedule';
+import { closeSheet, go, mode, resetIdle, setMode, tickIdle, view, VIEWS, type ViewName } from '@/lib/shell';
 import { useStore } from '@/lib/store';
 import type { DashboardProps } from '@/types/dashboard';
 import Calendar from '@/views/Calendar';
@@ -49,29 +34,17 @@ export default function Dashboard(props: DashboardProps) {
 
     const current = useStore(view);
     const displayMode = useStore(mode);
-    const demoState = useStore(demo);
-    const events = useMemo(() => scheduleFor(calendar.events, demoState.calendar), [calendar, demoState.calendar]);
+    const events = useMemo(() => calendar.events.map(parseEvent), [calendar]);
     const mounted = usePrebuild(current);
     const stage = useStageFit();
 
     usePoll(POLL_INTERVAL, { preserveUrl: true });
     useReloadOnDeploy();
-    useIdle(demoState.fastIdle);
+    useIdle();
     useKeyboardShortcuts();
     useDailyReload();
     useEffect(() => {
         (window as { __homeHqStarted?: boolean }).__homeHqStarted = true;
-        const tip = setTimeout(
-            () =>
-                toast(
-                    <>
-                        Tip: press and hold the <b>clock</b> in the sidebar for demo controls
-                    </>,
-                    { ms: 6000, icon: 'bolt' },
-                ),
-            1200,
-        );
-        return () => clearTimeout(tip);
     }, []);
 
     const slot = (name: ViewName, content: ReactNode, bleed = false) => (
@@ -105,7 +78,6 @@ export default function Dashboard(props: DashboardProps) {
                 </main>
                 <Toasts />
                 <SheetLayer />
-                <TakeoverLayer />
                 <Ambient
                     active={displayMode === 'ambient'}
                     photos={photos}
@@ -114,7 +86,6 @@ export default function Dashboard(props: DashboardProps) {
                     homeControl={homeControl}
                 />
                 <Night active={displayMode === 'night'} events={events} weather={weather} homeControl={homeControl} />
-                <DemoDrawer />
                 <Diag />
             </div>
         </HouseholdContext.Provider>
@@ -179,10 +150,10 @@ function useStageFit() {
  * After a minute untouched, go back to Today; after two, fade to the photo frame (or the night clock), switching
  * between them as night starts and ends. In busy hours Today stays up, and the photo frame wakes to it as they start.
  */
-function useIdle(fast: boolean) {
+function useIdle() {
     useEffect(() => {
-        const toHome = fast ? 8 : 60;
-        const toAmbient = fast ? 15 : 120;
+        const toHome = 60;
+        const toAmbient = 120;
         document.addEventListener('pointerdown', resetIdle, true);
         let wasNight = isNight();
         let wasBusy = isBusy();
@@ -192,7 +163,7 @@ function useIdle(fast: boolean) {
             const current = mode.get();
             const night = isNight();
             const busy = isBusy();
-            // Only at the turns, so a mode picked from the demo drawer or the Play button stays put.
+            // Only at the turns, so a mode picked with the Play button stays put.
             const turned = night !== wasNight;
             const rushStarted = busy && !wasBusy;
             wasNight = night;
@@ -203,7 +174,7 @@ function useIdle(fast: boolean) {
                 go('home');
                 return setMode('day');
             }
-            if (current !== 'day' || takeoverStore.get()) return;
+            if (current !== 'day') return;
             if (seconds === toHome && view.get() !== 'home') {
                 closeSheet();
                 go('home');
@@ -219,7 +190,7 @@ function useIdle(fast: boolean) {
             stop();
             document.removeEventListener('pointerdown', resetIdle, true);
         };
-    }, [fast]);
+    }, []);
 }
 
 function useKeyboardShortcuts() {
@@ -227,14 +198,10 @@ function useKeyboardShortcuts() {
         function onKey(event: KeyboardEvent) {
             if ((event.target as HTMLElement).tagName === 'INPUT') return;
             const key = event.key.toLowerCase();
-            if (key === 'd') demo.set({ ...demo.get(), drawerOpen: !demo.get().drawerOpen });
             if (key === 'a') setMode('ambient');
             if (key === 'n') setMode('night');
-            if (key === 'escape') {
-                demo.set({ ...demo.get(), drawerOpen: false });
-                closeSheet();
-            }
-            if (key >= '1' && key <= '7') go(VIEWS[Number(key) - 1]);
+            if (key === 'escape') closeSheet();
+            if (key >= '1' && key <= String(VIEWS.length)) go(VIEWS[Number(key) - 1]);
         }
 
         document.addEventListener('keydown', onKey);

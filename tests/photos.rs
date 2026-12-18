@@ -65,9 +65,10 @@ async fn the_frame_shows_the_favourites_in_immich(app: Application) {
     app.get("/")
         .await
         .assert_inertia()
-        .has_count("photos", 2)
+        .equals("photos.status", "online")
+        .has_count("photos.photos", 2)
         .equals(
-            "photos.0",
+            "photos.photos.0",
             json!({
                 "id": SURF,
                 "url": format!("/photos/{SURF}"),
@@ -77,8 +78,8 @@ async fn the_frame_shows_the_favourites_in_immich(app: Application) {
             }),
         )
         // Taken late in the evening: its own day, not the next one in UTC...
-        .equals("photos.1.takenOn", "2024-05-19")
-        .equals("photos.1.orientation", "portrait");
+        .equals("photos.photos.1.takenOn", "2024-05-19")
+        .equals("photos.photos.1.orientation", "portrait");
 
     http.assert_sent(|request| {
         request.url() == "http://immich.test:2283/api/search/metadata"
@@ -117,8 +118,18 @@ async fn an_immich_outage_shows_the_last_favourites(app: Application) {
     app.get("/")
         .await
         .assert_inertia()
-        .has_count("photos", 2)
-        .equals("photos.0.id", SURF);
+        .has_count("photos.photos", 2)
+        .equals("photos.photos.0.id", SURF);
+}
+
+#[laravel::test(app = with_immich)]
+async fn an_immich_outage_with_nothing_to_fall_back_on_says_so(app: Application) {
+    let _http = client::fake().with("immich.test:2283/api/search/metadata", 503);
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("photos", json!({ "status": "unreachable" }));
 }
 
 #[laravel::test(app = with_immich)]
@@ -187,10 +198,14 @@ async fn only_favourites_can_be_fetched(app: Application) {
 }
 
 #[laravel::test]
-async fn without_immich_there_are_no_photos_to_fetch(app: Application) {
+async fn without_immich_the_frame_says_photos_arent_set_up(app: Application) {
     let http = client::fake();
 
-    app.get("/photos/maya-kite").await.assert_not_found();
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("photos", json!({ "status": "unconfigured" }));
+    app.get(format!("/photos/{KITE}")).await.assert_not_found();
 
     http.assert_nothing_sent();
 }

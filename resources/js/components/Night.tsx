@@ -2,12 +2,12 @@ import { memo } from 'react';
 
 import { now, useMinute, ViewActive } from '@/lib/clock';
 import { addDays, relativeDay, time } from '@/lib/format';
+import { closedGarages, isDark, openings } from '@/lib/home';
 import { personIn, useHousehold } from '@/lib/household';
 import { timedOn, type ScheduledEvent } from '@/lib/schedule';
-import { isDark, openings } from '@/lib/home';
 import { setMode } from '@/lib/shell';
-import { currentWeather } from '@/lib/weather';
-import type { Forecast, HomeControl } from '@/types/dashboard';
+import { currentWeather, weatherTrouble } from '@/lib/weather';
+import type { HomeControl, Sensor, Weather } from '@/types/dashboard';
 
 import { usePixelShift } from './Ambient';
 import DoorStrip from './DoorStrip';
@@ -22,7 +22,7 @@ export default memo(function Night({
 }: {
     active: boolean;
     events: ScheduledEvent[];
-    weather: Forecast;
+    weather: Weather;
     homeControl: HomeControl;
 }) {
     const shift = usePixelShift(active);
@@ -32,7 +32,7 @@ export default memo(function Night({
         <div className="night" onClick={() => setMode('nightdash')}>
             <ViewActive.Provider value={active}>
                 <div className="nt-inner" style={shift}>
-                    {active && <NightInfo events={events} weather={weather} doorOpen={open.length > 0} />}
+                    {active && <NightInfo events={events} weather={weather} closed={closedGarages(homeControl)} />}
                 </div>
                 {active && open.length > 0 && <DoorStrip open={open} dark={isDark(homeControl)} />}
             </ViewActive.Provider>
@@ -40,18 +40,18 @@ export default memo(function Night({
     );
 });
 
-function NightInfo({ events, weather, doorOpen }: { events: ScheduledEvent[]; weather: Forecast; doorOpen: boolean }) {
+function NightInfo({ events, weather, closed }: { events: ScheduledEvent[]; weather: Weather; closed: Sensor[] }) {
     useMinute();
     const household = useHousehold();
     const current = now();
     const first = timedOn(events, addDays(current, current.getHours() < 6 ? 0 : 1))[0];
-    const conditions = currentWeather(weather, events);
+    const trouble = weatherTrouble(weather);
 
     return (
         <>
             <div className="nt-time num">{time(current, false)}</div>
             <div className="nt-line">
-                <Icon name={conditions.condition} size={26} /> {conditions.temperature}° ·{' '}
+                {weather.status === 'online' ? <NightWeather weather={weather} /> : trouble} ·{' '}
                 {first ? (
                     <>
                         First up {relativeDay(first.start).toLowerCase()}: <b>{first.title}</b> {time(first.start)} ·{' '}
@@ -61,11 +61,21 @@ function NightInfo({ events, weather, doorOpen }: { events: ScheduledEvent[]; we
                     'Nothing early tomorrow'
                 )}
             </div>
-            {!doorOpen && (
-                <div className="nt-lock">
-                    <Icon name="lock" size={20} /> House locked · alarm armed
+            {closed.length > 0 && (
+                <div className="nt-secure">
+                    <Icon name="garage" size={20} /> {closed.map((sensor) => `${sensor.name} closed`).join(' · ')}
                 </div>
             )}
+        </>
+    );
+}
+
+function NightWeather({ weather }: { weather: Extract<Weather, { status: 'online' }> }) {
+    const conditions = currentWeather(weather);
+
+    return (
+        <>
+            <Icon name={conditions.condition} size={26} /> {conditions.temperature}°
         </>
     );
 }

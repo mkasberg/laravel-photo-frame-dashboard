@@ -5,7 +5,7 @@ use crate::dashboard::{Today, calendar, groceries, home, people, photos, weather
 
 pub async fn show(request: Request) -> laravel::Result<Page> {
     let today = Today::for_request(&request);
-    let (calendar_today, weather_today, photos_today) = (today.clone(), today.clone(), today);
+    let (calendar_today, weather_today) = (today.clone(), today);
 
     Ok(inertia::render(
         "Dashboard",
@@ -15,7 +15,7 @@ pub async fn show(request: Request) -> laravel::Result<Page> {
             groceries => inertia::lazy(async || groceries::list().await),
             homeControl => inertia::lazy(async || home::control().await),
             weather => inertia::lazy(async move || weather::forecast(&weather_today).await),
-            photos => inertia::lazy(async move || photos::library(&photos_today).await),
+            photos => inertia::lazy(async || photos::library().await),
         },
     ))
 }

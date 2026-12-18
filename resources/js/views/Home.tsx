@@ -11,16 +11,23 @@ import { isDark, openingSince, openingTitle, openings, SENSOR_ICONS } from '@/li
 import { personIn, personStyle, useHousehold } from '@/lib/household';
 import { eventColor, isFamilyEvent, leaveBy, nextEvent, timedOn, type ScheduledEvent } from '@/lib/schedule';
 import { go } from '@/lib/shell';
-import { photoMeta, type Slide } from '@/lib/slides';
-import { currentWeather, hourlyWeather } from '@/lib/weather';
-import type { Forecast, GroceryList, HomeControl, Photo, Sensor } from '@/types/dashboard';
+import { libraryPhotos, photoMeta, photoTrouble, type Slide } from '@/lib/slides';
+import { currentWeather, hourlyWeather, weatherTrouble } from '@/lib/weather';
+import type {
+    Forecast,
+    GroceryList,
+    HomeControl,
+    PhotoLibrary,
+    Sensor,
+    Weather as WeatherProp,
+} from '@/types/dashboard';
 
 type Props = {
     events: ScheduledEvent[];
-    weather: Forecast;
+    weather: WeatherProp;
     groceries: GroceryList;
     homeControl: HomeControl;
-    photos: Photo[];
+    photos: PhotoLibrary;
 };
 
 /** Today: the glanceable overview. Never scrolls. */
@@ -34,7 +41,14 @@ export default memo(function Home({ events, weather, groceries, homeControl, pho
                 <Clock />
             </div>
             <div className="h-weather">
-                <Weather forecast={weather} events={events} />
+                {weather.status === 'online' ? (
+                    <Weather forecast={weather} />
+                ) : (
+                    <div className="h-wx-off">
+                        <Icon name="cloud" size={44} />
+                        {weatherTrouble(weather)}
+                    </div>
+                )}
             </div>
             <div className="h-presence">
                 {household.members.map((person) => (
@@ -84,9 +98,9 @@ function Clock() {
     );
 }
 
-const Weather = memo(function Weather({ forecast, events }: { forecast: Forecast; events: ScheduledEvent[] }) {
+const Weather = memo(function Weather({ forecast }: { forecast: Forecast }) {
     useHour();
-    const weather = currentWeather(forecast, events);
+    const weather = currentWeather(forecast);
     const hours = hourlyWeather(forecast, 7);
     const temperatures = hours.map((entry) => entry.temperature);
     const low = Math.min(...temperatures);
@@ -268,16 +282,26 @@ const Lanes = memo(function Lanes({ events }: { events: ScheduledEvent[] }) {
     );
 });
 
-const PhotoTile = memo(function PhotoTile({ photos }: { photos: Photo[] }) {
+const PhotoTile = memo(function PhotoTile({ photos }: { photos: PhotoLibrary }) {
     const active = useContext(ViewActive);
     const [slide, setSlide] = useState<Slide | null>(null);
     const meta = slide && photoMeta(slide.photos[0]);
+    const trouble = photoTrouble(photos);
+
+    if (trouble) {
+        return (
+            <button className="h-photo h-photo--off" onClick={() => go('photos')}>
+                <Icon name="photo" size={40} />
+                {trouble}
+            </button>
+        );
+    }
 
     return (
         <button className="h-photo" onClick={() => go('photos')}>
             <div className="h-photo-stage">
                 <Slideshow
-                    photos={photos}
+                    photos={libraryPhotos(photos)}
                     layout="cover"
                     captions="none"
                     interval={12000}

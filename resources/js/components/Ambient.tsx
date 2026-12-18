@@ -6,8 +6,9 @@ import { personStyle, useHousehold } from '@/lib/household';
 import { eventColor, nextEvent, type ScheduledEvent } from '@/lib/schedule';
 import { isDark, openings, SENSOR_ICONS } from '@/lib/home';
 import { go, setMode } from '@/lib/shell';
-import { currentWeather } from '@/lib/weather';
-import type { Forecast, HomeControl, Photo, Sensor } from '@/types/dashboard';
+import { libraryPhotos, photoTrouble } from '@/lib/slides';
+import { currentWeather, weatherTrouble } from '@/lib/weather';
+import type { HomeControl, PhotoLibrary, Sensor, Weather } from '@/types/dashboard';
 
 import Avatar from './Avatar';
 import DoorStrip from './DoorStrip';
@@ -16,9 +17,9 @@ import Slideshow, { type SlideshowHandle } from './Slideshow';
 
 type Props = {
     active: boolean;
-    photos: Photo[];
+    photos: PhotoLibrary;
     events: ScheduledEvent[];
-    weather: Forecast;
+    weather: Weather;
     homeControl: HomeControl;
 };
 
@@ -32,6 +33,7 @@ export default memo(function Ambient({ active, photos, events, weather, homeCont
     const dark = isDark(homeControl);
     // After dark the strip along the bottom says it; by day, a pill beside the weather.
     const strip = open.length > 0 && dark;
+    const trouble = photoTrouble(photos);
 
     function onPointerDown(event: PointerEvent) {
         swipeStart.current = { x: event.clientX, y: event.clientY, at: Date.now() };
@@ -65,9 +67,15 @@ export default memo(function Ambient({ active, photos, events, weather, homeCont
         >
             <ViewActive.Provider value={active}>
                 <div className="amb-stage">
+                    {trouble && (
+                        <div className="amb-off">
+                            <Icon name="photo" size={36} />
+                            {trouble}
+                        </div>
+                    )}
                     <Slideshow
                         ref={show}
-                        photos={photos}
+                        photos={libraryPhotos(photos)}
                         layout="single"
                         captions="corner"
                         interval={14000}
@@ -83,11 +91,10 @@ export default memo(function Ambient({ active, photos, events, weather, homeCont
     );
 });
 
-function AmbientInfo({ events, weather, open }: { events: ScheduledEvent[]; weather: Forecast; open: Sensor[] }) {
+function AmbientInfo({ events, weather, open }: { events: ScheduledEvent[]; weather: Weather; open: Sensor[] }) {
     useMinute();
     const household = useHousehold();
     const current = now();
-    const conditions = currentWeather(weather, events);
     const next = nextEvent(events);
 
     return (
@@ -106,11 +113,7 @@ function AmbientInfo({ events, weather, open }: { events: ScheduledEvent[]; weat
                 </div>
             )}
             <div className="amb-right">
-                <div className="amb-wx">
-                    <Icon name={conditions.condition} size={44} />
-                    <span className="num">{conditions.temperature}°</span>
-                    <small>{conditions.summary}</small>
-                </div>
+                <AmbientWeather weather={weather} />
                 {next && (
                     <div className="amb-next" style={personStyle(eventColor(next, household))}>
                         <i />
@@ -124,6 +127,25 @@ function AmbientInfo({ events, weather, open }: { events: ScheduledEvent[]; weat
                 </div>
             </div>
         </>
+    );
+}
+
+function AmbientWeather({ weather }: { weather: Weather }) {
+    if (weather.status !== 'online') {
+        return (
+            <div className="amb-wx is-off">
+                <small>{weatherTrouble(weather)}</small>
+            </div>
+        );
+    }
+
+    const conditions = currentWeather(weather);
+    return (
+        <div className="amb-wx">
+            <Icon name={conditions.condition} size={44} />
+            <span className="num">{conditions.temperature}°</span>
+            <small>{conditions.summary}</small>
+        </div>
     );
 }
 

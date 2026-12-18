@@ -2,8 +2,7 @@ import { memo, type PointerEvent } from 'react';
 
 import { now, useMinute } from '@/lib/clock';
 import { period, time } from '@/lib/format';
-import { useHold } from '@/lib/hold';
-import { demo, go, type ViewName } from '@/lib/shell';
+import { go, type ViewName } from '@/lib/shell';
 
 import Icon, { type IconName } from './Icon';
 
@@ -43,17 +42,12 @@ export default memo(function Rail({ current, doorAlert }: { current: ViewName; d
 
 function RailClock() {
     useMinute();
-    const { holding, handlers } = useHold(700, { done: () => demo.set({ ...demo.get(), drawerOpen: true }) });
     const current = now();
 
     return (
-        <button
-            className={`rail-clock${holding ? ' is-holding' : ''}`}
-            aria-label="Clock — press and hold for demo controls"
-            {...handlers}
-        >
+        <div className="rail-clock">
             <b>{time(current, false)}</b>
             <span>{period(current)}</span>
-        </button>
+        </div>
     );
 }

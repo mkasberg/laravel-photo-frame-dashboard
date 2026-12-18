@@ -22,6 +22,13 @@ export function openings(homeControl: HomeControl): Sensor[] {
     );
 }
 
+/** Garage doors Home Assistant reports closed: the night clock's all-clear. */
+export function closedGarages(homeControl: HomeControl): Sensor[] {
+    if (homeControl.status !== 'online') return [];
+
+    return homeControl.sensors.filter((sensor) => sensor.kind === 'garage' && sensor.value === 'Closed');
+}
+
 export function isDark(homeControl: HomeControl): boolean {
     return homeControl.status === 'online' && homeControl.dark;
 }

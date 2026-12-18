@@ -1,21 +1,10 @@
 import type { CalendarEvent, Household, Person, PersonId } from '@/types/dashboard';
 
 import { now } from './clock';
-import { addDays, dayStart, isSameDay } from './format';
+import { addDays, dayStart } from './format';
 import { personIn } from './household';
 
 export type ScheduledEvent = Omit<CalendarEvent, 'start' | 'end'> & { start: Date; end: Date };
-
-export type CalendarMode = 'normal' | 'empty';
-
-/** The events to show: the demo can hide today's events. */
-export function scheduleFor(events: CalendarEvent[], mode: CalendarMode): ScheduledEvent[] {
-    const parsed = events.map(parseEvent);
-    if (mode !== 'empty') return parsed;
-
-    const today = now();
-    return parsed.filter((event) => event.allDay || !isSameDay(event.start, today));
-}
 
 export function parseEvent(event: CalendarEvent): ScheduledEvent {
     return { ...event, start: new Date(event.start), end: new Date(event.end) };

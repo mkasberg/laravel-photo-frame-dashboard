@@ -1,8 +1,7 @@
-import type { Condition, Forecast } from '@/types/dashboard';
+import type { Condition, Forecast, Weather } from '@/types/dashboard';
 
 import { now } from './clock';
 import { hour } from './format';
-import { timedOn, type ScheduledEvent } from './schedule';
 
 const LABELS: Record<Condition, string> = {
     sun: 'Sunny',
@@ -26,8 +25,15 @@ export type CurrentWeather = {
     advice: string;
 };
 
-/** The weather right now, with a one-line summary and advice that knows about today's plans. */
-export function currentWeather(forecast: Forecast, events: ScheduledEvent[]): CurrentWeather {
+/** Why there's no forecast to show, or null when there is one. */
+export function weatherTrouble(weather: Weather): string | null {
+    if (weather.status === 'unconfigured') return 'Weather isn’t set up';
+    if (weather.status === 'unreachable') return 'Can’t reach the forecast';
+    return null;
+}
+
+/** The weather right now, with a one-line summary and advice. */
+export function currentWeather(forecast: Forecast): CurrentWeather {
     const current = now();
     const at = current.getHours();
     const hours = forecast.hourly;
@@ -53,9 +59,7 @@ export function currentWeather(forecast: Forecast, events: ScheduledEvent[]): Cu
         advice = snow ? 'Boots and a warm coat' : 'Umbrella weather';
     } else if (rainAt > -1) {
         summary = `${falling} from ${clock(rainAt)}`;
-        const soccer = timedOn(events, current).find((event) => /soccer/i.test(event.title) && event.start > current);
-        const jacket = snow ? 'a warm coat' : 'a rain jacket';
-        advice = soccer ? `Pack ${jacket} for soccer` : `Grab ${jacket}`;
+        advice = snow ? 'Grab a warm coat' : 'Grab a rain jacket';
     } else {
         const cool = hours[at].temperature < COOL;
         summary = cool ? 'Clear and cool' : 'Dry all day';

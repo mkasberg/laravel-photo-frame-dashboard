@@ -1,11 +1,12 @@
 import { memo, useContext, useRef, useState } from 'react';
 
 import Icon from '@/components/Icon';
+import Note from '@/components/Note';
 import Slideshow, { type SlideshowHandle } from '@/components/Slideshow';
 import { ViewActive } from '@/lib/clock';
 import { setMode } from '@/lib/shell';
 import type { LayoutChoice } from '@/lib/slides';
-import type { Photo } from '@/types/dashboard';
+import type { Photo, PhotoLibrary } from '@/types/dashboard';
 
 const LAYOUTS: { layout: LayoutChoice; label: string }[] = [
     { layout: 'auto', label: 'Auto' },
@@ -15,8 +16,41 @@ const LAYOUTS: { layout: LayoutChoice; label: string }[] = [
     { layout: 'polaroid', label: 'Polaroid' },
 ];
 
-/** Photos: the full-bleed slideshow. Tap the sides to step, the middle to show captions, Play for the photo frame. */
-export default memo(function Photos({ photos }: { photos: Photo[] }) {
+/** Photos: the favourites in Immich, or why they aren't there. */
+export default memo(function Photos({ photos }: { photos: PhotoLibrary }) {
+    if (photos.status === 'unconfigured') {
+        return (
+            <div className="photos photos--off">
+                <Note icon="photo" title="Immich isn’t connected">
+                    Set <b>IMMICH_URL</b> and <b>IMMICH_API_KEY</b> on the server to show your favourite photos.
+                </Note>
+            </div>
+        );
+    }
+    if (photos.status === 'unreachable') {
+        return (
+            <div className="photos photos--off">
+                <Note icon="photo" title="Can’t reach the photos">
+                    They will be back as soon as Immich answers. Checking again every minute and a half.
+                </Note>
+            </div>
+        );
+    }
+    if (!photos.photos.length) {
+        return (
+            <div className="photos photos--off">
+                <Note icon="photo" title="No favourites yet">
+                    Mark photos as favourites in Immich to show them here.
+                </Note>
+            </div>
+        );
+    }
+
+    return <Slides photos={photos.photos} />;
+});
+
+/** The full-bleed slideshow. Tap the sides to step, the middle to show captions, Play for the photo frame. */
+function Slides({ photos }: { photos: Photo[] }) {
     const active = useContext(ViewActive);
     const show = useRef<SlideshowHandle>(null);
     const [layout, setLayout] = useState<LayoutChoice>('auto');
@@ -57,4 +91,4 @@ export default memo(function Photos({ photos }: { photos: Photo[] }) {
             </div>
         </div>
     );
-});
+}
