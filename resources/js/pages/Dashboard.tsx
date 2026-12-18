@@ -11,7 +11,7 @@ import SheetLayer from '@/components/SheetLayer';
 import TakeoverLayer from '@/components/TakeoverLayer';
 import Toasts from '@/components/Toasts';
 import { onMinute, onSecond, ViewActive } from '@/lib/clock';
-import { isNight } from '@/lib/format';
+import { isBusy, isNight } from '@/lib/format';
 import { HouseholdContext } from '@/lib/household';
 import { scheduleFor } from '@/lib/schedule';
 import {
@@ -168,29 +168,40 @@ function useStageFit() {
     return stage;
 }
 
-/** After a minute untouched, go back to Today; after two, fade to the photo frame (or the night clock), switching between them as night starts and ends. */
+/**
+ * After a minute untouched, go back to Today; after two, fade to the photo frame (or the night clock), switching
+ * between them as night starts and ends. In busy hours Today stays up, and the photo frame wakes to it as they start.
+ */
 function useIdle(fast: boolean) {
     useEffect(() => {
         const toHome = fast ? 8 : 60;
         const toAmbient = fast ? 15 : 120;
         document.addEventListener('pointerdown', resetIdle, true);
         let wasNight = isNight();
+        let wasBusy = isBusy();
 
         const stop = onSecond(() => {
             const seconds = tickIdle();
             const current = mode.get();
             const night = isNight();
-            // Only at the turn of the night, so a mode picked from the demo drawer stays put.
+            const busy = isBusy();
+            // Only at the turns, so a mode picked from the demo drawer or the Play button stays put.
             const turned = night !== wasNight;
+            const rushStarted = busy && !wasBusy;
             wasNight = night;
+            wasBusy = busy;
             if (current === 'nightdash' && seconds >= 20) return setMode(night ? 'night' : 'ambient');
             if (turned && (current === 'night' || current === 'ambient')) return setMode(night ? 'night' : 'ambient');
+            if (rushStarted && current === 'ambient') {
+                go('home');
+                return setMode('day');
+            }
             if (current !== 'day' || takeoverStore.get()) return;
             if (seconds === toHome && view.get() !== 'home') {
                 closeSheet();
                 go('home');
             }
-            if (seconds >= toAmbient) {
+            if (seconds >= toAmbient && !busy) {
                 closeSheet();
                 go('home');
                 setMode(night ? 'night' : 'ambient');

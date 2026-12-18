@@ -49,7 +49,18 @@ test('portraits taken the same day are paired', async ({ dashboard, page }) => {
 });
 
 test('there is no favourite button', async ({ page }) => {
-    await expect(page.locator('.ph-bottom button')).toHaveCount(2);
+    await expect(page.locator('.ph-bottom button')).toHaveText(['Play', '', '']);
+});
+
+test('Play starts the photo frame, and a tap wakes it on Today', async ({ dashboard, page }) => {
+    await page.locator('.ph-bottom').getByRole('button', { name: 'Play' }).tap();
+    await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+    await dashboard.advance(2_600);
+    await expect(page.locator('.ambient .slide.is-in')).toHaveCount(1);
+
+    await page.locator('.ambient').click();
+    await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'day');
+    await expect(page.locator('.rail-item.is-active')).toHaveText('Today');
 });
 
 test('next moves on and previous comes back to the same photo', async ({ dashboard, page }) => {

@@ -3,6 +3,7 @@ import { memo, useContext, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import Slideshow, { type SlideshowHandle } from '@/components/Slideshow';
 import { ViewActive } from '@/lib/clock';
+import { setMode } from '@/lib/shell';
 import type { LayoutChoice } from '@/lib/slides';
 import type { Photo } from '@/types/dashboard';
 
@@ -14,7 +15,7 @@ const LAYOUTS: { layout: LayoutChoice; label: string }[] = [
     { layout: 'polaroid', label: 'Polaroid' },
 ];
 
-/** Photos: the full-bleed slideshow. Tap the sides to step, the middle to show captions. */
+/** Photos: the full-bleed slideshow. Tap the sides to step, the middle to show captions, Play for the photo frame. */
 export default memo(function Photos({ photos }: { photos: Photo[] }) {
     const active = useContext(ViewActive);
     const show = useRef<SlideshowHandle>(null);
@@ -43,6 +44,10 @@ export default memo(function Photos({ photos }: { photos: Photo[] }) {
                 </div>
             </div>
             <div className="ph-bottom">
+                <button className="ph-btn" onClick={() => setMode('ambient')}>
+                    <Icon name="play" size={24} />
+                    Play
+                </button>
                 <button className="ph-btn" aria-label="Previous" onClick={() => show.current?.previous()}>
                     <Icon name="left" size={30} />
                 </button>

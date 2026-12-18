@@ -40,6 +40,12 @@ export function isNight(): boolean {
     return minutes >= 22 * 60 || minutes < 5 * 60 + 30;
 }
 
+/** 6 to 9 AM and 4 to 6 PM, when the family wants the dashboard more than the photos. */
+export function isBusy(): boolean {
+    const hours = now().getHours();
+    return (hours >= 6 && hours < 9) || (hours >= 16 && hours < 18);
+}
+
 /** "3:45 PM", or "3:45" with `withPeriod` false. */
 export function time(date: Date, withPeriod = true): string {
     const minutes = date.getMinutes();

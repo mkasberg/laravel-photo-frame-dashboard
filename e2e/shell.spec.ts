@@ -183,6 +183,59 @@ test.describe('just before night starts', () => {
     });
 });
 
+test.describe('in busy hours', () => {
+    // 5 PM, between 4 and 6.
+    test.use({ pinnedTime: '2026-06-10T21:00:00Z' });
+
+    test('goes back to Today but keeps it up instead of fading to the photo frame', async ({ dashboard, page }) => {
+        await dashboard.open('shopping');
+
+        await dashboard.advance(55_000);
+        await expect(page.locator('.rail-item.is-active')).toHaveText('Today');
+        await dashboard.advance(300_000);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'day');
+        await expect(page.locator('.rail-item.is-active')).toHaveText('Today');
+    });
+
+    test('the Play button still starts the photo frame', async ({ dashboard, page }) => {
+        await dashboard.open('photos');
+
+        await page.locator('.ph-bottom').getByRole('button', { name: 'Play' }).tap();
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+        await dashboard.advance(300_000);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+    });
+});
+
+test.describe('just before busy hours start', () => {
+    test.use({ pinnedTime: '2026-06-10T19:55:00Z' });
+
+    test('the photo frame gives way to Today at 4 PM', async ({ dashboard, page }) => {
+        await dashboard.open('shopping');
+
+        await dashboard.advance(121_000);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+
+        await dashboard.advance(180_000);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'day');
+        await expect(page.locator('.rail-item.is-active')).toHaveText('Today');
+    });
+});
+
+test.describe('just before busy hours end', () => {
+    test.use({ pinnedTime: '2026-06-10T21:55:00Z' });
+
+    test('Today fades to the photo frame at 6 PM', async ({ dashboard, page }) => {
+        await dashboard.open();
+
+        await dashboard.advance(121_000);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'day');
+
+        await dashboard.advance(180_000);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+    });
+});
+
 test('demo controls change the time of day', async ({ dashboard, page }) => {
     await dashboard.open();
     const controls = await dashboard.openDemoControls();
