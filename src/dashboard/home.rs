@@ -1,6 +1,8 @@
 //! The Home screen: a thermostat and the state of a few sensors, from Home Assistant.
 //!
-//! Which entities it shows comes from `HOME_ASSISTANT_THERMOSTAT` and `HOME_ASSISTANT_SENSORS`. Without
+//! Which entities it shows comes from `HOME_ASSISTANT_THERMOSTAT` and `HOME_ASSISTANT_SENSORS`. A door,
+//! garage door or lock among the sensors that's open or unlocked raises an alert across the dashboard,
+//! louder while `sun.sun` says it's dark out. Without
 //! Home Assistant, or while it can't be reached, the screen says so rather than showing anything made up.
 
 use laravel::cache;
@@ -20,6 +22,8 @@ pub enum HomeControl {
     Online {
         thermostat: Option<Box<Thermostat>>,
         sensors: Vec<Sensor>,
+        /// The sun is down, by Home Assistant's `sun.sun`; never without it.
+        dark: bool,
     },
 }
 
@@ -54,6 +58,8 @@ pub struct Sensor {
     pub value: String,
     /// Worth a look, like a door left open.
     pub alert: bool,
+    /// When the state last changed (RFC 3339), like when a door was opened.
+    pub since: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -61,6 +67,7 @@ pub struct Sensor {
 pub enum SensorKind {
     Garage,
     Door,
+    Lock,
     Temperature,
     Humidity,
     Other,
@@ -96,6 +103,9 @@ impl Refusal {
 
 /// The page polls every 90 seconds; this only spares Home Assistant a burst of reloads...
 const CACHE: &str = "home:control";
+
+/// Home Assistant's built-in sun, `above_horizon` or `below_horizon`.
+const SUN: &str = "sun.sun";
 
 pub async fn control() -> laravel::Result<HomeControl> {
     let Some(home_assistant) = HomeAssistant::configured() else {
@@ -204,7 +214,16 @@ async fn fetch(home_assistant: &HomeAssistant) -> laravel::Result<HomeControl> {
         sensors.push(Sensor::new(entity, state.as_ref()));
     }
 
-    Ok(HomeControl::Online { thermostat, sensors })
+    let dark = home_assistant
+        .state(SUN)
+        .await?
+        .is_some_and(|sun| sun.state == "below_horizon");
+
+    Ok(HomeControl::Online {
+        thermostat,
+        sensors,
+        dark,
+    })
 }
 
 /// An entity from the config: its ID, and the name to show instead of Home Assistant's.
@@ -283,6 +302,7 @@ impl Sensor {
     fn new(entity: &Entity, state: Option<&State>) -> Self {
         let device_class: Option<String> = state.and_then(|state| state.attribute("device_class"));
         let kind = match device_class.as_deref() {
+            _ if entity.id.starts_with("lock.") => SensorKind::Lock,
             Some("garage_door" | "garage") => SensorKind::Garage,
             Some("door" | "window" | "opening") => SensorKind::Door,
             Some("temperature") => SensorKind::Temperature,
@@ -300,12 +320,18 @@ impl Sensor {
             kind,
             value,
             alert,
+            since: state.and_then(|state| state.last_changed.clone()),
         }
     }
 }
 
 /// The state as the screen shows it, and whether it's worth a look.
 fn describe(state: &State, kind: SensorKind) -> (String, bool) {
+    if kind == SensorKind::Lock {
+        let secure = matches!(state.state.as_str(), "locked" | "locking");
+        return (capitalize(&state.state), !secure);
+    }
+
     let on = state.state == "on";
     if state.entity_id.starts_with("binary_sensor.") {
         return match kind {

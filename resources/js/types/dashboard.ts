@@ -81,17 +81,25 @@ export type Thermostat = {
 export type Sensor = {
     id: string;
     name: string;
-    kind: 'garage' | 'door' | 'temperature' | 'humidity' | 'other';
-    /** The state as the screen shows it, like `Closed` or `74°`. */
+    kind: 'garage' | 'door' | 'lock' | 'temperature' | 'humidity' | 'other';
+    /** The state as the screen shows it, like `Closed`, `Unlocked` or `74°`. */
     value: string;
     /** Worth a look, like a door left open. */
     alert: boolean;
+    /** When the state last changed (RFC 3339), like when a door was opened. */
+    since: string | null;
 };
 
 export type HomeControl =
     | { status: 'unconfigured' }
     | { status: 'unreachable' }
-    | { status: 'online'; thermostat: Thermostat | null; sensors: Sensor[] };
+    | {
+          status: 'online';
+          thermostat: Thermostat | null;
+          sensors: Sensor[];
+          /** The sun is down, by Home Assistant's `sun.sun`. */
+          dark: boolean;
+      };
 
 export type Condition = 'sun' | 'moon' | 'partly' | 'cloud' | 'rain' | 'snow';
 

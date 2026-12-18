@@ -15,7 +15,8 @@ const ITEMS: { view: ViewName; icon: IconName; label: string }[] = [
     { view: 'control', icon: 'sliders', label: 'Home' },
 ];
 
-export default memo(function Rail({ current }: { current: ViewName }) {
+/** `doorAlert` marks Home while a door is left open. */
+export default memo(function Rail({ current, doorAlert }: { current: ViewName; doorAlert: boolean }) {
     // Switch the instant a finger lands, not on release; keyboard "clicks" (detail 0) still work...
     const onPointerDown = (event: PointerEvent, view: ViewName) => event.button === 0 && go(view);
 
@@ -28,7 +29,10 @@ export default memo(function Rail({ current }: { current: ViewName }) {
                     onPointerDown={(event) => onPointerDown(event, item.view)}
                     onClick={(event) => event.detail === 0 && go(item.view)}
                 >
-                    <Icon name={item.icon} size={26} />
+                    <span className="rail-icon">
+                        <Icon name={item.icon} size={26} />
+                        {doorAlert && item.view === 'control' && <i className="rail-dot" />}
+                    </span>
                     <span>{item.label}</span>
                 </button>
             ))}

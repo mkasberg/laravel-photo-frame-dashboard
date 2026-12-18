@@ -7,13 +7,13 @@ import Icon from '@/components/Icon';
 import Slideshow from '@/components/Slideshow';
 import { now, useHour, useMinute, ViewActive } from '@/lib/clock';
 import { addDays, minutes, month, period, time, timeRange, weekday } from '@/lib/format';
-import { SENSOR_ICONS } from '@/lib/home';
+import { isDark, openingSince, openingTitle, openings, SENSOR_ICONS } from '@/lib/home';
 import { personIn, personStyle, useHousehold } from '@/lib/household';
 import { eventColor, isFamilyEvent, leaveBy, nextEvent, timedOn, type ScheduledEvent } from '@/lib/schedule';
 import { go } from '@/lib/shell';
 import { photoMeta, type Slide } from '@/lib/slides';
 import { currentWeather, hourlyWeather } from '@/lib/weather';
-import type { Forecast, GroceryList, HomeControl, Photo } from '@/types/dashboard';
+import type { Forecast, GroceryList, HomeControl, Photo, Sensor } from '@/types/dashboard';
 
 type Props = {
     events: ScheduledEvent[];
@@ -26,6 +26,7 @@ type Props = {
 /** Today: the glanceable overview. Never scrolls. */
 export default memo(function Home({ events, weather, groceries, homeControl, photos }: Props) {
     const household = useHousehold();
+    const open = openings(homeControl);
 
     return (
         <div className="home">
@@ -45,7 +46,7 @@ export default memo(function Home({ events, weather, groceries, homeControl, pho
             </div>
             <div className="h-main">
                 <div className="h-hero-slot">
-                    <Hero events={events} />
+                    {open.length > 0 && isDark(homeControl) ? <DoorHero open={open} /> : <Hero events={events} />}
                 </div>
                 <div className="h-lanes" style={{ gridTemplateColumns: `repeat(${household.members.length},1fr)` }}>
                     <Lanes events={events} />
@@ -57,8 +58,8 @@ export default memo(function Home({ events, weather, groceries, homeControl, pho
                     <button className="h-shop card" onClick={() => go('shopping')}>
                         <ShoppingTile groceries={groceries} />
                     </button>
-                    <button className="h-status card" onClick={() => go('control')}>
-                        <StatusTile homeControl={homeControl} />
+                    <button className={`h-status card${open.length ? ' is-alert' : ''}`} onClick={() => go('control')}>
+                        <StatusTile homeControl={homeControl} open={open} />
                     </button>
                 </div>
             </div>
@@ -202,6 +203,22 @@ const Hero = memo(function Hero({ events }: { events: ScheduledEvent[] }) {
     );
 });
 
+/** At night, a door left open takes Next Up's place. */
+function DoorHero({ open }: { open: Sensor[] }) {
+    const since = openingSince(open);
+
+    return (
+        <button className="h-hero h-hero--door" onClick={() => go('control')}>
+            <div className="h-hero-main">
+                <div className="label label--on">It’s dark out · Home</div>
+                <div className="h-hero-title serif">{openingTitle(open)}</div>
+                {since && <div className="h-hero-meta">{since}</div>}
+            </div>
+            <Icon name={SENSOR_ICONS[open[0].kind]} size={120} className="h-door-icon" />
+        </button>
+    );
+}
+
 const Lanes = memo(function Lanes({ events }: { events: ScheduledEvent[] }) {
     useMinute();
     const household = useHousehold();
@@ -318,8 +335,8 @@ function ShoppingTile({ groceries }: { groceries: GroceryList }) {
     );
 }
 
-/** Up to three lines: the temperature inside, then the sensors, anything worth a look first. */
-function StatusTile({ homeControl }: { homeControl: HomeControl }) {
+/** Up to three lines: the temperature inside, then the sensors, anything worth a look first; or a door left open. */
+function StatusTile({ homeControl, open }: { homeControl: HomeControl; open: Sensor[] }) {
     if (homeControl.status !== 'online') {
         return (
             <>
@@ -328,6 +345,20 @@ function StatusTile({ homeControl }: { homeControl: HomeControl }) {
                     <Icon name="home" size={24} />
                     <span>{homeControl.status === 'unconfigured' ? 'Not connected' : 'Can’t reach the house'}</span>
                 </div>
+            </>
+        );
+    }
+
+    if (open.length) {
+        const since = openingSince(open);
+        return (
+            <>
+                <div className="label">Home</div>
+                <div className="h-st-alert">
+                    <Icon name={SENSOR_ICONS[open[0].kind]} size={34} />
+                    <b>{open.length === 1 ? `${open[0].name} ${open[0].value}` : `${open.length} doors need a look`}</b>
+                </div>
+                {since && <div className="h-st-since">{since}</div>}
             </>
         );
     }

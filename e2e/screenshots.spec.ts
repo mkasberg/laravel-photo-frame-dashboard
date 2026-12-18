@@ -41,6 +41,34 @@ test('night clock', async ({ dashboard, page }) => {
     await expect(page).toHaveScreenshot('night.png');
 });
 
+test('door left open by day', async ({ dashboard, homeAssistant, page }) => {
+    homeAssistant.set('binary_sensor.garage_door', { state: 'on', lastChanged: '2026-06-10T19:06:00+00:00' });
+    await dashboard.open();
+    await settled(dashboard);
+    await expect(page).toHaveScreenshot('home-door.png');
+
+    await dashboard.advance(121_000);
+    await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+    await settled(dashboard);
+    await expect(page).toHaveScreenshot('ambient-door.png');
+});
+
+test('door left open after dark', async ({ dashboard, homeAssistant, page }) => {
+    homeAssistant.set('binary_sensor.garage_door', { state: 'on', lastChanged: '2026-06-10T19:06:00+00:00' });
+    homeAssistant.set('sun.sun', { state: 'below_horizon' });
+    await dashboard.open();
+    await settled(dashboard);
+    await expect(page).toHaveScreenshot('home-door-dark.png');
+
+    await dashboard.advance(121_000);
+    await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+    await settled(dashboard);
+    await expect(page).toHaveScreenshot('ambient-door-dark.png');
+
+    await page.keyboard.press('n');
+    await expect(page).toHaveScreenshot('night-door.png');
+});
+
 test('demo controls', async ({ dashboard, page }) => {
     await dashboard.open();
     await dashboard.openDemoControls();

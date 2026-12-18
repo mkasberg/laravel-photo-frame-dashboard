@@ -56,6 +56,25 @@
     font-size: 32px;
     margin-top: 12px;
 }
+.amb-info.is-lifted {
+    bottom: 140px;
+}
+.amb-door {
+    margin: 0 28px 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 22px 0 16px;
+    border-radius: 999px;
+    background: var(--alert);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
 .amb-right {
     display: flex;
     flex-direction: column;
@@ -150,4 +169,41 @@
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+}
+
+/* A door left open after dark, along the bottom of the photo frame and the night clock. */
+.door-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 96px;
+    padding: 0 60px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: var(--alert);
+    color: #fff;
+}
+.door-strip .i {
+    flex: none;
+    stroke-width: 1.8;
+}
+.door-strip b {
+    font-size: 36px;
+    font-weight: 800;
+    font-stretch: 70%;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+.door-strip span {
+    margin-left: auto;
+    flex: none;
+    font-family: var(--serif);
+    font-size: 28px;
+    font-style: italic;
 }

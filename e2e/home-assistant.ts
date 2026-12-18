@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 
 export const TOKEN = 'e2e-token';
 
-type State = { entity_id: string; state: string; attributes: Record<string, unknown> };
+type State = { entity_id: string; state: string; attributes: Record<string, unknown>; last_changed?: string };
 export type ServiceCall = { service: string; data: Record<string, unknown> };
 export type TodoItem = { uid: string; summary: string; status: 'needs_action' | 'completed' };
 
@@ -51,13 +51,14 @@ export class FakeHomeAssistant {
         return `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
     }
 
-    /** Changes an entity as if it changed in the house. */
-    set(id: string, change: { state?: string; attributes?: Record<string, unknown> }): void {
+    /** Changes an entity as if it changed in the house, `lastChanged` (RFC 3339) being when. */
+    set(id: string, change: { state?: string; attributes?: Record<string, unknown>; lastChanged?: string }): void {
         const state = this.states.get(id)!;
         this.states.set(id, {
             ...state,
             state: change.state ?? state.state,
             attributes: { ...state.attributes, ...change.attributes },
+            last_changed: change.lastChanged ?? state.last_changed,
         });
     }
 

@@ -84,13 +84,17 @@ async fn the_thermostat_and_sensors_come_from_home_assistant(app: Application) {
         .equals(
             "homeControl.sensors",
             json!([
-                { "id": "binary_sensor.garage_door", "name": "Garage", "kind": "garage", "value": "Closed", "alert": false },
+                {
+                    "id": "binary_sensor.garage_door", "name": "Garage", "kind": "garage", "value": "Closed",
+                    "alert": false, "since": "2026-06-10T17:52:45.944025+00:00",
+                },
                 {
                     "id": "sensor.buzzsaws_room_temperature", "name": "Buzzsaw's Room", "kind": "temperature",
-                    "value": "74°", "alert": false,
+                    "value": "74°", "alert": false, "since": "2026-06-10T19:16:38.548772+00:00",
                 },
             ]),
-        );
+        )
+        .equals("homeControl.dark", false);
 
     http.assert_sent(|request| {
         request.url() == "http://ha.test:8123/api/states/climate.main_floor"
@@ -111,6 +115,66 @@ async fn an_open_garage_door_is_worth_a_look(app: Application) {
 }
 
 #[laravel::test(app = with_home_assistant)]
+async fn it_is_dark_once_the_sun_is_below_the_horizon(app: Application) {
+    let states = with_state("sun.sun", |sun| sun["state"] = json!("below_horizon"));
+    let _http = client::fake().with(STATES, serve(states));
+
+    app.get("/").await.assert_inertia().equals("homeControl.dark", true);
+}
+
+#[laravel::test(app = with_home_assistant)]
+async fn without_the_sun_entity_it_is_never_dark(app: Application) {
+    let mut states = with_state("binary_sensor.garage_door", |garage| garage["state"] = json!("on"));
+    states.retain(|state| state["entity_id"] != "sun.sun");
+    let _http = client::fake().with(STATES, serve(states));
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("homeControl.status", "online")
+        .equals("homeControl.dark", false)
+        .equals("homeControl.sensors.0.alert", true);
+}
+
+fn with_locks() -> Application {
+    app::testing::configure()
+        .with_env("HOME_ASSISTANT_URL", "http://ha.test:8123/")
+        .with_env("HOME_ASSISTANT_TOKEN", "test-token")
+        .with_env("HOME_ASSISTANT_SENSORS", "lock.front_door=Front door,lock.back_door")
+        .create()
+}
+
+#[laravel::test(app = with_locks)]
+async fn an_unlocked_lock_is_worth_a_look(app: Application) {
+    let mut states = states();
+    states.push(json!({
+        "entity_id": "lock.front_door", "state": "unlocked",
+        "attributes": { "friendly_name": "Front Door Lock" },
+        "last_changed": "2026-06-10T18:30:00+00:00",
+    }));
+    states.push(json!({
+        "entity_id": "lock.back_door", "state": "locked",
+        "attributes": { "friendly_name": "Back Door" },
+        "last_changed": "2026-06-10T12:00:00+00:00",
+    }));
+    let _http = client::fake().with(STATES, serve(states));
+
+    app.get("/").await.assert_inertia().equals(
+        "homeControl.sensors",
+        json!([
+            {
+                "id": "lock.front_door", "name": "Front door", "kind": "lock", "value": "Unlocked",
+                "alert": true, "since": "2026-06-10T18:30:00+00:00",
+            },
+            {
+                "id": "lock.back_door", "name": "Back Door", "kind": "lock", "value": "Locked",
+                "alert": false, "since": "2026-06-10T12:00:00+00:00",
+            },
+        ]),
+    );
+}
+
+#[laravel::test(app = with_home_assistant)]
 async fn entities_that_are_unavailable_or_missing_say_so(app: Application) {
     let mut states = with_state("sensor.buzzsaws_room_temperature", |room| {
         room["state"] = json!("unavailable")
@@ -123,7 +187,10 @@ async fn entities_that_are_unavailable_or_missing_say_so(app: Application) {
         .assert_inertia()
         .equals(
             "homeControl.sensors.0",
-            json!({ "id": "binary_sensor.garage_door", "name": "Garage", "kind": "other", "value": "Unavailable", "alert": false }),
+            json!({
+                "id": "binary_sensor.garage_door", "name": "Garage", "kind": "other", "value": "Unavailable",
+                "alert": false, "since": null,
+            }),
         )
         .equals("homeControl.sensors.1.value", "Unavailable");
 }
@@ -141,11 +208,11 @@ async fn states_are_fetched_at_most_every_five_seconds(app: Application) {
 
     app.get("/").await.assert_ok();
     app.get("/").await.assert_ok();
-    assert_eq!(home_reads(), 3);
+    assert_eq!(home_reads(), 4);
 
     app.travel(6.seconds());
     app.get("/").await.assert_ok();
-    assert_eq!(home_reads(), 6);
+    assert_eq!(home_reads(), 8);
 }
 
 #[laravel::test(app = with_home_assistant)]

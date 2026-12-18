@@ -4,11 +4,13 @@ import { now, useMinute, ViewActive } from '@/lib/clock';
 import { addDays, relativeDay, time } from '@/lib/format';
 import { personIn, useHousehold } from '@/lib/household';
 import { timedOn, type ScheduledEvent } from '@/lib/schedule';
+import { isDark, openings } from '@/lib/home';
 import { setMode } from '@/lib/shell';
 import { currentWeather } from '@/lib/weather';
-import type { Forecast } from '@/types/dashboard';
+import type { Forecast, HomeControl } from '@/types/dashboard';
 
 import { usePixelShift } from './Ambient';
+import DoorStrip from './DoorStrip';
 import Icon from './Icon';
 
 /** The dim red night clock. A tap shows a dimmed dashboard for a moment. */
@@ -16,25 +18,29 @@ export default memo(function Night({
     active,
     events,
     weather,
+    homeControl,
 }: {
     active: boolean;
     events: ScheduledEvent[];
     weather: Forecast;
+    homeControl: HomeControl;
 }) {
     const shift = usePixelShift(active);
+    const open = openings(homeControl);
 
     return (
         <div className="night" onClick={() => setMode('nightdash')}>
             <ViewActive.Provider value={active}>
                 <div className="nt-inner" style={shift}>
-                    {active && <NightInfo events={events} weather={weather} />}
+                    {active && <NightInfo events={events} weather={weather} doorOpen={open.length > 0} />}
                 </div>
+                {active && open.length > 0 && <DoorStrip open={open} dark={isDark(homeControl)} />}
             </ViewActive.Provider>
         </div>
     );
 });
 
-function NightInfo({ events, weather }: { events: ScheduledEvent[]; weather: Forecast }) {
+function NightInfo({ events, weather, doorOpen }: { events: ScheduledEvent[]; weather: Forecast; doorOpen: boolean }) {
     useMinute();
     const household = useHousehold();
     const current = now();
@@ -55,9 +61,11 @@ function NightInfo({ events, weather }: { events: ScheduledEvent[]; weather: For
                     'Nothing early tomorrow'
                 )}
             </div>
-            <div className="nt-lock">
-                <Icon name="lock" size={20} /> House locked · alarm armed
-            </div>
+            {!doorOpen && (
+                <div className="nt-lock">
+                    <Icon name="lock" size={20} /> House locked · alarm armed
+                </div>
+            )}
         </>
     );
 }

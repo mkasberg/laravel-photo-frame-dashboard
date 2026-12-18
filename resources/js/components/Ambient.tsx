@@ -4,22 +4,34 @@ import { now, onMinute, useMinute, ViewActive } from '@/lib/clock';
 import { month, time, weekday } from '@/lib/format';
 import { personStyle, useHousehold } from '@/lib/household';
 import { eventColor, nextEvent, type ScheduledEvent } from '@/lib/schedule';
+import { isDark, openings, SENSOR_ICONS } from '@/lib/home';
 import { go, setMode } from '@/lib/shell';
 import { currentWeather } from '@/lib/weather';
-import type { Forecast, Photo } from '@/types/dashboard';
+import type { Forecast, HomeControl, Photo, Sensor } from '@/types/dashboard';
 
 import Avatar from './Avatar';
+import DoorStrip from './DoorStrip';
 import Icon from './Icon';
 import Slideshow, { type SlideshowHandle } from './Slideshow';
 
-type Props = { active: boolean; photos: Photo[]; events: ScheduledEvent[]; weather: Forecast };
+type Props = {
+    active: boolean;
+    photos: Photo[];
+    events: ScheduledEvent[];
+    weather: Forecast;
+    homeControl: HomeControl;
+};
 
 /** The idle photo frame. A swipe steps through the photos; a tap wakes the dashboard on Today. */
-export default memo(function Ambient({ active, photos, events, weather }: Props) {
+export default memo(function Ambient({ active, photos, events, weather, homeControl }: Props) {
     const shift = usePixelShift(active);
     const show = useRef<SlideshowHandle>(null);
     const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
     const swiped = useRef(false);
+    const open = openings(homeControl);
+    const dark = isDark(homeControl);
+    // After dark the strip along the bottom says it; by day, a pill beside the weather.
+    const strip = open.length > 0 && dark;
 
     function onPointerDown(event: PointerEvent) {
         swipeStart.current = { x: event.clientX, y: event.clientY, at: Date.now() };
@@ -62,15 +74,16 @@ export default memo(function Ambient({ active, photos, events, weather }: Props)
                         playing={active}
                     />
                 </div>
-                <div className="amb-info" style={shift}>
-                    {active && <AmbientInfo events={events} weather={weather} />}
+                <div className={`amb-info${strip ? ' is-lifted' : ''}`} style={shift}>
+                    {active && <AmbientInfo events={events} weather={weather} open={strip ? [] : open} />}
                 </div>
+                {active && strip && <DoorStrip open={open} dark={dark} />}
             </ViewActive.Provider>
         </div>
     );
 });
 
-function AmbientInfo({ events, weather }: { events: ScheduledEvent[]; weather: Forecast }) {
+function AmbientInfo({ events, weather, open }: { events: ScheduledEvent[]; weather: Forecast; open: Sensor[] }) {
     useMinute();
     const household = useHousehold();
     const current = now();
@@ -86,6 +99,12 @@ function AmbientInfo({ events, weather }: { events: ScheduledEvent[]; weather: F
                     {weekday(current)}, {month(current)} {current.getDate()}
                 </div>
             </div>
+            {open.length > 0 && (
+                <div className="amb-door">
+                    <Icon name={SENSOR_ICONS[open[0].kind]} size={28} />
+                    {open.length === 1 ? `${open[0].name} ${open[0].value}` : `${open.length} doors open`}
+                </div>
+            )}
             <div className="amb-right">
                 <div className="amb-wx">
                     <Icon name={conditions.condition} size={44} />

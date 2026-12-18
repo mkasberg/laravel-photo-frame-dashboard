@@ -66,6 +66,10 @@ profile), `HOME_ASSISTANT_THERMOSTAT` (a `climate` entity) and `HOME_ASSISTANT_S
 the state of, comma-separated, each optionally `entity_id=Name`); see `.env.example`. The server talks to
 Home Assistant, so the token never reaches the frame. Without it, the screen says it isn't connected.
 
+A door, garage door (`binary_sensor` with that device class) or `lock` among the sensors that is open or
+unlocked turns Today's Home tile red and shows on the photo frame. After dark, by Home Assistant's
+`sun.sun`, it takes over Next Up and runs along the bottom of the photo frame and the night clock.
+
 **The shopping list** lives in Home Assistant's to-do lists too, so it's the same list as in its app.
 `HOME_ASSISTANT_SHOPPING_LISTS` names the `todo` entities, one per store (comma-separated, each
 optionally `entity_id=Name`); it defaults to the built-in Shopping List, `todo.shopping_list`. Aisles are

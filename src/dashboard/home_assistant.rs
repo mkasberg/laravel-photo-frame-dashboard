@@ -18,6 +18,9 @@ pub struct State {
     pub state: String,
     #[serde(default)]
     pub attributes: Map<String, Value>,
+    /// When the state itself last changed (RFC 3339); attribute changes leave it alone.
+    #[serde(default)]
+    pub last_changed: Option<String>,
 }
 
 impl State {

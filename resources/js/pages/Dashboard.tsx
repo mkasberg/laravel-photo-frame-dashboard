@@ -12,6 +12,7 @@ import TakeoverLayer from '@/components/TakeoverLayer';
 import Toasts from '@/components/Toasts';
 import { onMinute, onSecond, ViewActive } from '@/lib/clock';
 import { isBusy, isNight } from '@/lib/format';
+import { openings } from '@/lib/home';
 import { HouseholdContext } from '@/lib/household';
 import { scheduleFor } from '@/lib/schedule';
 import {
@@ -84,7 +85,7 @@ export default function Dashboard(props: DashboardProps) {
     return (
         <HouseholdContext.Provider value={people}>
             <div className="stage" ref={stage} data-mode={displayMode}>
-                <Rail current={current} />
+                <Rail current={current} doorAlert={openings(homeControl).length > 0} />
                 <main className="views">
                     {slot(
                         'home',
@@ -105,8 +106,14 @@ export default function Dashboard(props: DashboardProps) {
                 <Toasts />
                 <SheetLayer />
                 <TakeoverLayer />
-                <Ambient active={displayMode === 'ambient'} photos={photos} events={events} weather={weather} />
-                <Night active={displayMode === 'night'} events={events} weather={weather} />
+                <Ambient
+                    active={displayMode === 'ambient'}
+                    photos={photos}
+                    events={events}
+                    weather={weather}
+                    homeControl={homeControl}
+                />
+                <Night active={displayMode === 'night'} events={events} weather={weather} homeControl={homeControl} />
                 <DemoDrawer />
                 <Diag />
             </div>

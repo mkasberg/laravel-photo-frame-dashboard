@@ -106,8 +106,8 @@ test('an open garage door stands out here and on Today', async ({ dashboard, hom
 
     await dashboard.go('Today');
     const status = dashboard.view.locator('.h-status');
-    await expect(status.locator('.h-st-row.is-warn')).toHaveText('Garage open');
-    await expect(status.locator('.h-st-row').first()).toHaveText('71°inside');
+    await expect(status).toHaveClass(/is-alert/);
+    await expect(status.locator('.h-st-alert')).toHaveText('Garage Open');
 });
 
 test('a change Home Assistant never gets rolls back and says so', async ({ dashboard, homeAssistant }) => {

@@ -150,6 +150,21 @@ i.serif {
 .rail-item.is-active:active {
     background: var(--ink-2);
 }
+.rail-icon {
+    position: relative;
+    display: block;
+    height: 26px;
+}
+.rail-dot {
+    position: absolute;
+    top: -4px;
+    right: -8px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--alert);
+    box-shadow: 0 0 0 2px var(--paper);
+}
 .rail-clock {
     margin-top: auto;
     padding: 10px 0;
