@@ -85,6 +85,24 @@ test.describe('when nobody touches it', () => {
         await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'day');
     });
 
+    test('the photo frame shows portraits as polaroids, dated on the polaroid', async ({ dashboard, page }) => {
+        await dashboard.open();
+        await dashboard.advance(121_000);
+        await dashboard.advance(2_600);
+
+        const slide = page.locator('.ambient .slide.is-in');
+        await expect(slide).toHaveClass(/slide--cover/);
+        await expect(slide.locator('.cap--corner')).toHaveCount(1);
+
+        for (let slides = 0; slides < 25 && !(await slide.locator('.polaroid').count()); slides++) {
+            await dashboard.advance(14_000);
+            await dashboard.advance(2_600);
+        }
+        await expect(slide.locator('.polaroid figcaption i')).toHaveText(/ago/);
+        await expect(slide.locator('.polaroid figcaption span')).toHaveText(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
+        await expect(slide.locator('.cap--corner')).toHaveCount(0);
+    });
+
     test('shows the night clock late at night, and a tap shows the dashboard briefly', async ({ dashboard, page }) => {
         await dashboard.open();
         const controls = await dashboard.openDemoControls();

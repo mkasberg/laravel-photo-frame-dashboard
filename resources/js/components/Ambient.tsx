@@ -28,9 +28,8 @@ export default memo(function Ambient({ active, photos, events, weather }: Props)
         >
             <ViewActive.Provider value={active}>
                 <div className="amb-stage">
-                    <Slideshow photos={photos} layout="cover" captions="corner" interval={14000} playing={active} />
+                    <Slideshow photos={photos} layout="single" captions="corner" interval={14000} playing={active} />
                 </div>
-                <div className="amb-scrim" />
                 <div className="amb-info" style={shift}>
                     {active && <AmbientInfo events={events} weather={weather} />}
                 </div>

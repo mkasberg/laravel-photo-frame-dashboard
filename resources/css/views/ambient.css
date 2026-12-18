@@ -21,14 +21,11 @@
     bottom: 0;
     left: 0;
 }
-.amb-scrim {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
+/* Darker than the Photos view's, for the clock; polaroids sit on a dark ground and need none. */
+.ambient .slide--cover::after,
+.ambient .slide--fit::after {
     height: 60%;
-    background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
-    pointer-events: none;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0));
 }
 .amb-info {
     position: absolute;

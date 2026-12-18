@@ -4,7 +4,8 @@ import { now } from './clock';
 import { dayStart, month } from './format';
 
 export type Layout = 'cover' | 'pair' | 'collage' | 'polaroid';
-export type LayoutChoice = Layout | 'auto';
+/** `single` shows one photo at a time: landscapes cover the screen, portraits sit in a polaroid. */
+export type LayoutChoice = Layout | 'auto' | 'single';
 
 export type Slide = {
     key: number;
@@ -75,7 +76,8 @@ export class SlidePicker {
         if (!first) return null;
 
         let layout: Layout;
-        if (choice !== 'auto') layout = choice;
+        if (choice === 'single') layout = first.orientation === 'portrait' ? 'polaroid' : 'cover';
+        else if (choice !== 'auto') layout = choice;
         else if (first.orientation === 'portrait')
             layout = this.photos.some((photo) => photo !== first && photo.takenOn === first!.takenOn)
                 ? 'pair'

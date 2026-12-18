@@ -133,9 +133,16 @@ const SlideView = memo(function SlideView({
                         <Picture src={first.url} onLoad={loaded} />
                     </div>
                     <figcaption className="serif">
-                        <i>
-                            {meta.kicker}, {meta.monthYear}
-                        </i>
+                        {captions === 'corner' ? (
+                            <>
+                                <i>{meta.kicker}</i>
+                                <span>{meta.date}</span>
+                            </>
+                        ) : (
+                            <i>
+                                {meta.kicker}, {meta.monthYear}
+                            </i>
+                        )}
                     </figcaption>
                 </figure>
             </div>
