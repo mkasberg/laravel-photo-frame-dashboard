@@ -22,6 +22,17 @@ for (const screen of SCREENS) {
     });
 }
 
+test.describe('a household of five', () => {
+    test.use({ morePeople: '[[people]]\nname = "Tadpole"\ncolor = "#8A4FFF"\n' });
+
+    test('home screen', async ({ dashboard, page }) => {
+        await dashboard.open();
+        await settled(dashboard);
+
+        await expect(page).toHaveScreenshot('home-five.png');
+    });
+});
+
 test('photo frame mode', async ({ dashboard, page }) => {
     await dashboard.open();
     await dashboard.advance(121_000);

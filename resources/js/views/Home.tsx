@@ -34,9 +34,11 @@ type Props = {
 export default memo(function Home({ events, weather, groceries, homeControl, photos }: Props) {
     const household = useHousehold();
     const open = openings(homeControl);
+    // Designed for four; a bigger household gets smaller avatars so everyone still fits.
+    const crowded = household.members.length > 4;
 
     return (
-        <div className="home">
+        <div className={`home${crowded ? ' is-crowded' : ''}`}>
             <div className="h-clock" onClick={() => go('calendar')}>
                 <Clock />
             </div>
@@ -53,7 +55,7 @@ export default memo(function Home({ events, weather, groceries, homeControl, pho
             <div className="h-presence">
                 {household.members.map((person) => (
                     <div key={person.id} className="h-who" style={personStyle(person)}>
-                        <Avatar person={person} size={36} />
+                        <Avatar person={person} size={crowded ? 28 : 36} />
                         <b>{person.name}</b>
                     </div>
                 ))}
@@ -63,7 +65,7 @@ export default memo(function Home({ events, weather, groceries, homeControl, pho
                     {open.length > 0 && isDark(homeControl) ? <DoorHero open={open} /> : <Hero events={events} />}
                 </div>
                 <div className="h-lanes" style={{ gridTemplateColumns: `repeat(${household.members.length},1fr)` }}>
-                    <Lanes events={events} />
+                    <Lanes events={events} crowded={crowded} />
                 </div>
             </div>
             <div className="h-side">
@@ -233,7 +235,7 @@ function DoorHero({ open }: { open: Sensor[] }) {
     );
 }
 
-const Lanes = memo(function Lanes({ events }: { events: ScheduledEvent[] }) {
+const Lanes = memo(function Lanes({ events, crowded }: { events: ScheduledEvent[]; crowded: boolean }) {
     useMinute();
     const household = useHousehold();
     const current = now();
@@ -248,7 +250,7 @@ const Lanes = memo(function Lanes({ events }: { events: ScheduledEvent[] }) {
                 return (
                     <div key={person.id} className="h-lane" style={personStyle(person)}>
                         <div className="h-lane-head">
-                            <Avatar person={person} size={30} />
+                            <Avatar person={person} size={crowded ? 26 : 30} />
                             <b>{person.name}</b>
                         </div>
                         {upcoming.length ? (

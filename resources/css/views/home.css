@@ -155,6 +155,17 @@
     text-overflow: ellipsis;
 }
 
+/* More than four people: tighter, so five or six still fit. */
+.is-crowded .h-presence {
+    padding: 0 0 8px;
+}
+.is-crowded .h-who {
+    gap: 8px;
+}
+.is-crowded .h-who b {
+    font-size: 17px;
+}
+
 /* ---- main column */
 .h-main {
     grid-column: 1 / 8;
@@ -267,11 +278,24 @@
     margin-bottom: 4px;
 }
 .h-lane-head b {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 18px;
     font-weight: 800;
     font-stretch: 80%;
     text-transform: uppercase;
     letter-spacing: 0.06em;
+}
+.is-crowded .h-lanes {
+    gap: 10px;
+}
+.is-crowded .h-lane-head {
+    gap: 6px;
+}
+.is-crowded .h-lane-head b {
+    font-size: 16px;
 }
 .h-ev {
     width: 100%;

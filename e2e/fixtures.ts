@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -85,6 +85,8 @@ type Fixtures = {
     immichConfigured: boolean;
     /** The server's `HOME_ASSISTANT_SHOPPING_LISTS`: one list, so no store picker, unless a test asks. */
     shoppingLists: string;
+    /** People added to the demo family, as `[[people]]` TOML, for a test that needs a bigger household. */
+    morePeople: string;
 };
 
 export const test = base.extend<Fixtures>({
@@ -95,6 +97,7 @@ export const test = base.extend<Fixtures>({
     weatherConfigured: [true, { option: true }],
     immichConfigured: [true, { option: true }],
     shoppingLists: ['todo.shopping_list', { option: true }],
+    morePeople: ['', { option: true }],
 
     // Playwright reads a fixture's dependencies from this pattern, so it must be there even when empty.
     // eslint-disable-next-line no-empty-pattern
@@ -128,6 +131,7 @@ export const test = base.extend<Fixtures>({
             weatherConfigured,
             immich,
             immichConfigured,
+            morePeople,
         },
         use,
     ) => {
@@ -141,6 +145,7 @@ export const test = base.extend<Fixtures>({
             shoppingLists,
             openMeteoUrl: weatherConfigured ? await openMeteo.start() : '',
             immichUrl: immichConfigured ? await immich.start() : '',
+            morePeople,
         });
         await use({ url, output });
         child.kill('SIGKILL');
@@ -169,17 +174,31 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-type Services = { homeAssistantUrl: string; shoppingLists: string; openMeteoUrl: string; immichUrl: string };
+type Services = {
+    homeAssistantUrl: string;
+    shoppingLists: string;
+    openMeteoUrl: string;
+    immichUrl: string;
+    morePeople: string;
+};
 
 async function startServer(
     now: string,
-    { homeAssistantUrl, shoppingLists, openMeteoUrl, immichUrl }: Services,
+    { homeAssistantUrl, shoppingLists, openMeteoUrl, immichUrl, morePeople }: Services,
 ): Promise<{ process: ChildProcess; url: string; output: () => string; basePath: string }> {
     // Its own storage, so photos fetched from one test's Immich never turn up in another's; the page
     // and its assets are the tree's.
     const basePath = mkdtempSync(join(tmpdir(), 'home-hq-e2e-server-'));
     symlinkSync(resolve('public'), join(basePath, 'public'));
     symlinkSync(resolve('resources'), join(basePath, 'resources'));
+
+    // global-setup's household, with anyone the test adds.
+    let household = process.env.HOUSEHOLD_FILE ?? '';
+    if (morePeople) {
+        const bigger = join(basePath, 'household.toml');
+        writeFileSync(bigger, `${readFileSync(household, 'utf8')}\n${morePeople}`);
+        household = bigger;
+    }
 
     const child = spawn(BINARY, ['serve'], {
         env: {
@@ -190,6 +209,7 @@ async function startServer(
             APP_KEY,
             APP_TIMEZONE: 'America/New_York',
             DASHBOARD_NOW: now,
+            HOUSEHOLD_FILE: household,
             SERVER_HOST: '127.0.0.1',
             SERVER_PORT: '0',
             SESSION_DRIVER: 'memory',

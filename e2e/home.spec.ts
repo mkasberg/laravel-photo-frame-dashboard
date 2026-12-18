@@ -78,3 +78,23 @@ test('the shopping tile follows the list', async ({ dashboard, page }) => {
 test('the household lists everyone by name, in their colours', async ({ page }) => {
     await expect(page.locator('.h-who')).toHaveText(['WWes', 'CClaudia', 'BBuzzsaw', 'SSkidmark']);
 });
+
+test.describe('with five people', () => {
+    test.use({ morePeople: '[[people]]\nname = "Tadpole"\ncolor = "#8A4FFF"\n' });
+
+    test('everyone still fits at the top and in the lanes', async ({ page }) => {
+        const who = page.locator('.h-who');
+        await expect(who).toHaveText(['WWes', 'CClaudia', 'BBuzzsaw', 'SSkidmark', 'TTadpole']);
+
+        const rows = await who.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect()));
+        for (let i = 1; i < rows.length; i++) {
+            expect(rows[i].top - rows[i - 1].bottom, 'people crowd each other').toBeGreaterThanOrEqual(4);
+        }
+
+        for (const head of await page.locator('.h-lane-head').all()) {
+            const fits = (element: Element) => element.scrollWidth <= element.clientWidth;
+            expect(await head.evaluate(fits), 'the lane head overflows').toBe(true);
+            expect(await head.locator('b').evaluate(fits), 'the name is cut short').toBe(true);
+        }
+    });
+});
