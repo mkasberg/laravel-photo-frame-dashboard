@@ -686,3 +686,24 @@ button.card:active,
     font-weight: 700;
     color: var(--ink-2);
 }
+
+/* ---------------------------------------------------------------- weather icons, in colour */
+.wx--sun {
+    color: var(--wx-sun);
+}
+.wx--rain {
+    color: var(--wx-rain);
+}
+.wx--snow {
+    color: var(--wx-snow);
+}
+.wx--moon {
+    color: var(--wx-moon);
+}
+.wx--cloud,
+.wx--partly {
+    color: var(--wx-cloud);
+}
+.wx--partly .i-sun {
+    stroke: var(--wx-sun);
+}

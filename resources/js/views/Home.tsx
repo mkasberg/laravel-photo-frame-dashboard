@@ -5,6 +5,7 @@ import Dots from '@/components/Dots';
 import { openEventSheet } from '@/components/EventSheet';
 import Icon from '@/components/Icon';
 import Slideshow from '@/components/Slideshow';
+import WeatherIcon from '@/components/WeatherIcon';
 import { now, useHour, useMinute, ViewActive } from '@/lib/clock';
 import { addDays, minutes, month, period, time, timeRange, weekday } from '@/lib/format';
 import { isDark, openingSince, openingTitle, openings, SENSOR_ICONS } from '@/lib/home';
@@ -42,7 +43,7 @@ export default memo(function Home({ events, weather, groceries, homeControl, pho
             <div className="h-clock" onClick={() => go('calendar')}>
                 <Clock />
             </div>
-            <div className="h-weather">
+            <div className="h-weather" onClick={() => go('weather')}>
                 {weather.status === 'online' ? (
                     <Weather forecast={weather} />
                 ) : (
@@ -112,7 +113,7 @@ const Weather = memo(function Weather({ forecast }: { forecast: Forecast }) {
         <>
             <div className="h-wx-top">
                 <span className="h-wx-icon">
-                    <Icon name={weather.condition} size={60} />
+                    <WeatherIcon condition={weather.condition} size={60} />
                 </span>
                 <span className="h-wx-temp num">{weather.temperature}°</span>
                 <span className="h-wx-meta">
@@ -129,10 +130,10 @@ const Weather = memo(function Weather({ forecast }: { forecast: Forecast }) {
                 {hours.map((entry) => {
                     const lift = high === low ? 0 : Math.round(((entry.temperature - low) / (high - low)) * 8);
                     return (
-                        <div key={entry.hour} className={`h-hr${entry.wet ? ' is-wet' : ''}`}>
+                        <div key={entry.index} className="h-hr">
                             <span className="h-hr-l">{entry.label}</span>
                             <span className="h-hr-i" style={{ transform: `translateY(${-lift}px)` }}>
-                                <Icon name={entry.condition} size={22} />
+                                <WeatherIcon condition={entry.condition} size={22} />
                             </span>
                             <b>{entry.temperature}°</b>
                         </div>

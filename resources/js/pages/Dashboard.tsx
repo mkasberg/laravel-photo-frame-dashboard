@@ -21,6 +21,7 @@ import Control from '@/views/Control';
 import Home from '@/views/Home';
 import Photos from '@/views/Photos';
 import Shopping from '@/views/Shopping';
+import Weather from '@/views/Weather';
 
 const POLL_INTERVAL = 90_000;
 
@@ -70,6 +71,7 @@ export default function Dashboard(props: DashboardProps) {
                             photos={photos}
                         />,
                     )}
+                    {slot('weather', <Weather weather={weather} />)}
                     {slot('calendar', <Calendar events={events} />)}
                     {slot('shopping', <Shopping groceries={groceries} />)}
                     {slot('photos', <Photos photos={photos} />, true)}

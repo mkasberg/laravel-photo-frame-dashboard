@@ -50,6 +50,11 @@ test('the weather says what to expect', async ({ page }) => {
     await expect(page.locator('.h-hr')).toHaveCount(7);
 });
 
+test('the weather opens the forecast', async ({ page }) => {
+    await page.locator('.h-weather').click();
+    await expect(page.locator('.rail-item.is-active')).toHaveText('Weather');
+});
+
 test('tiles open their screens', async ({ dashboard, page }) => {
     await page.locator('.h-shop').click();
     await expect(page.locator('.rail-item.is-active')).toHaveText('Shopping');

@@ -20,6 +20,13 @@
     --warm-rgb: 255 196 92;
     --night: #d8321f;
 
+    /* weather icons */
+    --wx-sun: #f2a900;
+    --wx-rain: #1f6feb;
+    --wx-snow: #5fa8e8;
+    --wx-moon: #4a58a8;
+    --wx-cloud: var(--ink-2);
+
     /* person colour defaults (overridden inline per element) */
     --c: var(--ink);
     --c-rgb: var(--ink-rgb);

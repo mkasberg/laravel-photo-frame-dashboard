@@ -4,6 +4,7 @@
 @import './tokens.css';
 @import './base.css';
 @import './views/home.css';
+@import './views/weather.css';
 @import './views/calendar.css';
 @import './views/shopping.css';
 @import './views/photos.css';

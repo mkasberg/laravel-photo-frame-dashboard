@@ -1,0 +1,236 @@
+/* Weather — 1132 × 752 content box, no scrolling */
+.weather {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* ---- now, today, tomorrow */
+.w-top {
+    flex: none;
+    height: 200px;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 16px;
+}
+.w-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 10px;
+    border-bottom: 3px solid var(--ink);
+    min-width: 0;
+}
+.w-day {
+    padding: 0 8px 10px;
+}
+.w-now-row,
+.w-day-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 8px;
+}
+.w-now-temp {
+    font-size: 120px;
+    line-height: 0.8;
+    letter-spacing: -0.03em;
+}
+.w-now-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 18px;
+}
+.w-now-meta b {
+    font-size: 16px;
+    font-weight: 800;
+    font-stretch: 80%;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.w-say {
+    font-size: 24px;
+    line-height: 1.15;
+    margin-top: 12px;
+}
+.w-say--small {
+    font-size: 21px;
+    margin-top: 2px;
+}
+.w-day-row {
+    gap: 10px;
+}
+.w-day-high {
+    font-size: 76px;
+    line-height: 0.8;
+}
+.w-day-low {
+    font-size: 40px;
+    line-height: 0.8;
+    color: var(--mute);
+    align-self: flex-end;
+}
+.w-line {
+    font-size: 18px;
+    margin-top: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.w-line--soft {
+    margin-top: 4px;
+    font-size: 16px;
+    color: var(--ink-2);
+}
+
+/* ---- next 24 hours */
+.w-hours {
+    flex: none;
+}
+.w-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+}
+.w-legend {
+    font-size: var(--fs-min);
+    color: var(--mute);
+}
+.w-strip {
+    height: 160px;
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    border-radius: var(--r-s);
+    overflow: hidden;
+    background: var(--card);
+}
+.w-hr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-top: 10px;
+    min-width: 0;
+}
+.w-hr.is-night {
+    background: var(--paper-2);
+}
+.w-hr-l {
+    font-size: var(--fs-min);
+    font-weight: 700;
+    color: var(--mute);
+    text-transform: uppercase;
+}
+.w-hr b {
+    font-size: 22px;
+}
+.w-hr-rain {
+    flex: 1;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+}
+.w-hr-rain small {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--wx-rain);
+    margin-bottom: 3px;
+}
+.w-hr-rain i {
+    width: 60%;
+    background: var(--wx-rain);
+    opacity: 0.75;
+    border-radius: 3px 3px 0 0;
+}
+
+/* ---- next 7 days */
+.w-week {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.w-days {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 12px;
+}
+.w-wd {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding-top: 10px;
+    border-top: 3px solid var(--line);
+    min-height: 0;
+}
+.w-wd.is-today {
+    border-top-color: var(--ink);
+}
+.w-wd-name {
+    font-size: 18px;
+    font-weight: 800;
+    font-stretch: 75%;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.w-wd-date {
+    font-size: var(--fs-min);
+    color: var(--mute);
+    margin-bottom: 4px;
+}
+.w-wd-rain {
+    height: 18px;
+    font-size: var(--fs-min);
+    font-weight: 700;
+    color: var(--wx-rain);
+}
+.w-wd-range {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    width: 76px;
+    margin-bottom: 4px;
+}
+.w-wd-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 12px;
+    border-radius: 6px;
+    background: var(--paper-2);
+}
+.w-wd-bar i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-radius: 6px;
+    background: var(--ink);
+}
+.w-wd-temps {
+    position: absolute;
+    left: 24px;
+    /* Room for both numbers on a day whose high and low are close. */
+    min-height: 54px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.w-wd-temps b {
+    font-size: 28px;
+    line-height: 1;
+}
+.w-wd-temps span {
+    font-size: 22px;
+    line-height: 1;
+    color: var(--mute);
+}

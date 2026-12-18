@@ -43,7 +43,9 @@ test('a link to a screen opens it', async ({ dashboard, page }) => {
 test('number keys switch screens', async ({ dashboard, page }) => {
     await dashboard.open();
 
-    await page.keyboard.press('3');
+    await page.keyboard.press('2');
+    await expect(page.locator('.rail-item.is-active')).toHaveText('Weather');
+    await page.keyboard.press('4');
     await expect(page.locator('.rail-item.is-active')).toHaveText('Shopping');
     await page.keyboard.press('1');
     await expect(page.locator('.rail-item.is-active')).toHaveText('Today');

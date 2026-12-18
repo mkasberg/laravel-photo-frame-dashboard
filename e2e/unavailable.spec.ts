@@ -18,6 +18,11 @@ test.describe('without a weather location', () => {
         await expect(page.locator('.h-wx-temp')).toHaveCount(0);
         await expect(page.locator('.h-hero-title')).toHaveText('Piano lesson');
 
+        await dashboard.go('Weather');
+        await expect(dashboard.view.locator('.note h2')).toHaveText('Weather isn’t set up');
+        await expect(dashboard.view.locator('.note')).toContainText('WEATHER_LATITUDE');
+
+        await dashboard.go('Today');
         await toPhotoFrame(dashboard);
         await expect(page.locator('.amb-wx')).toHaveText('Weather isn’t set up');
 
@@ -32,6 +37,9 @@ test('a forecast that can’t be fetched says so', async ({ dashboard, openMeteo
 
     await expect(page.locator('.h-wx-off')).toHaveText('Can’t reach the forecast');
     await expect(page.locator('.h-st-row').first()).toBeVisible();
+
+    await dashboard.go('Weather');
+    await expect(dashboard.view.locator('.note h2')).toHaveText('Can’t reach the forecast');
 });
 
 test.describe('without Immich', () => {

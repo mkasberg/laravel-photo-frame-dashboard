@@ -7,7 +7,7 @@ import { createStore } from './store';
 // The page-wide UI state: which view is showing, the display mode, and the transient layers (toast,
 // sheet, banners) that any view may open.
 
-export const VIEWS = ['home', 'calendar', 'shopping', 'photos', 'control'] as const;
+export const VIEWS = ['home', 'weather', 'calendar', 'shopping', 'photos', 'control'] as const;
 export type ViewName = (typeof VIEWS)[number];
 
 export type Mode = 'day' | 'ambient' | 'night' | 'nightdash';

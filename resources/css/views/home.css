@@ -59,7 +59,7 @@
     gap: 12px;
 }
 .h-wx-icon {
-    color: var(--ink);
+    display: flex;
 }
 .h-wx-temp {
     font-size: 84px;
@@ -129,9 +129,6 @@
 .h-hr b {
     font-weight: 800;
     font-stretch: 70%;
-}
-.h-hr.is-wet .h-hr-i {
-    color: #1f6feb;
 }
 
 /* ---- people */

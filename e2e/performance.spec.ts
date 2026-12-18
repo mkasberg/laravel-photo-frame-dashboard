@@ -40,7 +40,7 @@ test.describe('on a slow CPU', () => {
         await page.goto('/#home');
         await page.waitForFunction(() => (window as { __homeHqStarted?: boolean }).__homeHqStarted);
         // Let every screen mount in the background first, as it does on the frame.
-        await page.waitForFunction(() => document.querySelectorAll('section.view > *').length === 5, null, {
+        await page.waitForFunction(() => document.querySelectorAll('section.view > *').length === 6, null, {
             timeout: 10_000,
         });
 
@@ -48,7 +48,7 @@ test.describe('on a slow CPU', () => {
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
 
         const times: Record<string, number> = {};
-        for (const index of [1, 2, 3, 4, 0]) times[index] = await switchTo(page, index);
+        for (const index of [1, 2, 3, 4, 5, 0]) times[index] = await switchTo(page, index);
         test.info().annotations.push({
             type: 'switch times (ms, 6× CPU throttle)',
             description: JSON.stringify(times),

@@ -3,7 +3,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::Value;
 
-/// A real Open-Meteo reply for downtown Denver on December 16, 2026.
+/// A real Open-Meteo reply for downtown Denver on December 16, 2026, and the week after.
 fn open_meteo() -> Value {
     serde_json::from_str(include_str!("fixtures/open-meteo.json")).unwrap()
 }
@@ -28,19 +28,20 @@ async fn the_forecast_comes_from_open_meteo_in_fahrenheit_and_mph(app: Applicati
         .await
         .assert_inertia()
         .equals("weather.status", "online")
-        .equals("weather.high", 42)
-        .equals("weather.low", 24)
         .equals("weather.feelsLike", 33)
         .equals("weather.humidity", 19)
         .equals("weather.windMph", 3)
-        .has_count("weather.hourly", 24)
+        .has_count("weather.hourly", 48)
         .equals(
             "weather.hourly.0",
-            json!({ "hour": 0, "temperature": 34, "condition": "cloud", "precipitationChance": 2 }),
+            json!({ "hour": 0, "temperature": 34, "condition": "cloud", "precipitationChance": 2, "daylight": false }),
         )
         .equals("weather.hourly.4.condition", "partly")
         .equals("weather.hourly.5.condition", "moon")
-        .equals("weather.hourly.13.condition", "sun");
+        .equals("weather.hourly.13.condition", "sun")
+        .equals("weather.hourly.13.daylight", true)
+        .equals("weather.hourly.36.hour", 12)
+        .equals("weather.hourly.36.temperature", 54);
 
     http.assert_sent(|request| {
         let url = request.url();
@@ -48,10 +49,43 @@ async fn the_forecast_comes_from_open_meteo_in_fahrenheit_and_mph(app: Applicati
             && url.contains("longitude=-104.99")
             && url.contains("timezone=America%2FDenver")
             && url.contains("start_date=2026-12-16")
-            && url.contains("end_date=2026-12-16")
+            && url.contains("end_date=2026-12-22")
+            && url.contains("start_hour=2026-12-16T00%3A00")
+            && url.contains("end_hour=2026-12-17T23%3A00")
             && url.contains("temperature_unit=fahrenheit")
             && url.contains("wind_speed_unit=mph")
+            && url.contains("precipitation_unit=inch")
     });
+}
+
+#[laravel::test(app = in_denver)]
+async fn the_week_ahead_comes_by_the_day(app: Application) {
+    let _http = client::fake().with("api.open-meteo.com/*", open_meteo());
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .has_count("weather.daily", 7)
+        .equals(
+            "weather.daily.0",
+            json!({
+                "date": "2026-12-16",
+                "condition": "cloud",
+                "high": 42,
+                "low": 22,
+                "precipitationChance": 2,
+                "precipitationInches": 0.0,
+                "uvIndex": 3,
+                "windMph": 14,
+                "gustMph": 35,
+                "windFrom": "NW",
+                "sunrise": "07:14",
+                "sunset": "16:36",
+            }),
+        )
+        .equals("weather.daily.6.condition", "snow")
+        .equals("weather.daily.6.precipitationChance", 79)
+        .equals("weather.daily.6.precipitationInches", 0.02);
 }
 
 #[laravel::test(app = in_denver)]
@@ -95,12 +129,12 @@ async fn an_outage_shows_the_last_forecast(app: Application) {
     app.get("/")
         .await
         .assert_inertia()
-        .equals("weather.high", 42)
-        .has_count("weather.hourly", 24);
+        .equals("weather.daily.0.high", 42)
+        .has_count("weather.hourly", 48);
 }
 
 #[laravel::test(app = in_denver)]
-async fn a_day_missing_an_hour_still_has_twenty_four(app: Application) {
+async fn a_day_missing_an_hour_still_has_twenty_four_hours(app: Application) {
     let mut reply = open_meteo();
     for series in [
         "time",
@@ -116,10 +150,10 @@ async fn a_day_missing_an_hour_still_has_twenty_four(app: Application) {
     app.get("/")
         .await
         .assert_inertia()
-        .has_count("weather.hourly", 24)
+        .has_count("weather.hourly", 48)
         .equals(
             "weather.hourly.2",
-            json!({ "hour": 2, "temperature": 35, "condition": "cloud", "precipitationChance": 1 }),
+            json!({ "hour": 2, "temperature": 35, "condition": "cloud", "precipitationChance": 1, "daylight": false }),
         );
 }
 

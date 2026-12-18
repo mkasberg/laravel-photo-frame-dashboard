@@ -8,6 +8,7 @@ import Icon, { type IconName } from './Icon';
 
 const ITEMS: { view: ViewName; icon: IconName; label: string }[] = [
     { view: 'home', icon: 'home', label: 'Today' },
+    { view: 'weather', icon: 'partly', label: 'Weather' },
     { view: 'calendar', icon: 'calendar', label: 'Calendar' },
     { view: 'shopping', icon: 'cart', label: 'Shopping' },
     { view: 'photos', icon: 'photo', label: 'Photos' },

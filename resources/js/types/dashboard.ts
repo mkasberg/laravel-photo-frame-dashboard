@@ -103,13 +103,41 @@ export type HomeControl =
 
 export type Condition = 'sun' | 'moon' | 'partly' | 'cloud' | 'rain' | 'snow';
 
-export type Forecast = {
+export type ForecastHour = {
+    hour: number;
+    temperature: number;
+    condition: Condition;
+    precipitationChance: number;
+    daylight: boolean;
+};
+
+export type ForecastDay = {
+    /** YYYY-MM-DD. */
+    date: string;
+    /** The day's worst weather. */
+    condition: Condition;
     high: number;
     low: number;
+    precipitationChance: number;
+    precipitationInches: number;
+    uvIndex: number;
+    windMph: number;
+    gustMph: number;
+    /** The compass point the wind mostly blows from, like `NE`. */
+    windFrom: string;
+    /** Local HH:MM; null near the poles. */
+    sunrise: string | null;
+    sunset: string | null;
+};
+
+export type Forecast = {
     feelsLike: number;
     humidity: number;
     windMph: number;
-    hourly: { hour: number; temperature: number; condition: Condition; precipitationChance: number }[];
+    /** Today and then tomorrow, one per hour from midnight: 48 in all. */
+    hourly: ForecastHour[];
+    /** The next seven days, today first. */
+    daily: ForecastDay[];
 };
 
 export type Weather = { status: 'unconfigured' } | { status: 'unreachable' } | ({ status: 'online' } & Forecast);

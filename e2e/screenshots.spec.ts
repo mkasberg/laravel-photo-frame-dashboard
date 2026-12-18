@@ -9,7 +9,7 @@ async function settled(dashboard: Dashboard) {
     );
 }
 
-const SCREENS = ['home', 'calendar', 'shopping', 'photos', 'control'];
+const SCREENS = ['home', 'weather', 'calendar', 'shopping', 'photos', 'control'];
 
 for (const screen of SCREENS) {
     test(`${screen} screen`, async ({ dashboard, page }) => {
