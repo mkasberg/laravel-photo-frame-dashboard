@@ -7,10 +7,18 @@ import Icon from '@/components/Icon';
 import Slideshow from '@/components/Slideshow';
 import WeatherIcon from '@/components/WeatherIcon';
 import { now, useHour, useMinute, ViewActive } from '@/lib/clock';
-import { addDays, minutes, month, period, time, timeRange, weekday } from '@/lib/format';
+import { minutes, month, period, shortDate, time, timeRange, weekday } from '@/lib/format';
 import { isDark, openingSince, openingTitle, openings, SENSOR_ICONS } from '@/lib/home';
 import { personIn, personStyle, useHousehold } from '@/lib/household';
-import { eventColor, isFamilyEvent, leaveBy, nextEvent, timedOn, type ScheduledEvent } from '@/lib/schedule';
+import {
+    eventColor,
+    firstAfterToday,
+    isFamilyEvent,
+    leaveBy,
+    nextEvent,
+    timedOn,
+    type ScheduledEvent,
+} from '@/lib/schedule';
 import { go } from '@/lib/shell';
 import { libraryPhotos, photoMeta, photoTrouble, type Slide } from '@/lib/slides';
 import { currentWeather, hourlyWeather, weatherTrouble } from '@/lib/weather';
@@ -151,18 +159,20 @@ const Hero = memo(function Hero({ events }: { events: ScheduledEvent[] }) {
     const event = nextEvent(events);
 
     if (!event) {
-        const tomorrow = timedOn(events, addDays(current, 1))[0];
+        const ahead = firstAfterToday(events, 7);
         return (
             <div className="h-hero h-hero--empty" onClick={() => go('calendar')}>
                 <div className="label label--light">Rest of today</div>
                 <div className="h-hero-title serif">
-                    Nothing else scheduled.
-                    <br />
-                    <i>Enjoy the quiet.</i>
+                    {timedOn(events, current).length ? 'Nothing else scheduled today.' : 'Nothing scheduled today.'}
                 </div>
-                {tomorrow && (
+                <div className="h-hero-title serif">
+                    <i>{ahead ? `${shortDate(ahead.start)}: ${ahead.title}` : 'Enjoy the quiet.'}</i>
+                </div>
+                {ahead && (
                     <div className="h-hero-meta">
-                        Tomorrow starts with <b>{tomorrow.title}</b> at {time(tomorrow.start)}
+                        {ahead.allDay ? 'All day' : timeRange(ahead.start, ahead.end)}
+                        {ahead.location && ` · ${ahead.location}`}
                     </div>
                 )}
             </div>

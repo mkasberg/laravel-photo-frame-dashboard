@@ -86,6 +86,11 @@ export function monthShort(date: Date): string {
     return MONTHS_SHORT[date.getMonth()];
 }
 
+/** "Sun, Dec 20". */
+export function shortDate(date: Date): string {
+    return `${weekdayShort(date)}, ${monthShort(date)} ${date.getDate()}`;
+}
+
 /** "45 min", "1 hr 20 min". */
 export function minutes(total: number): string {
     const rounded = Math.max(0, Math.round(total));

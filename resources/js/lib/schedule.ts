@@ -41,6 +41,16 @@ export function nextEvent(events: ScheduledEvent[]): ScheduledEvent | null {
     return upcoming[0] ?? null;
 }
 
+/** The first event to start after today, within the next `days` days. */
+export function firstAfterToday(events: ScheduledEvent[], days: number): ScheduledEvent | null {
+    const from = addDays(dayStart(now()), 1);
+    const until = addDays(from, days);
+    const ahead = events.filter((event) => event.start >= from && event.start < until);
+    ahead.sort((a, b) => a.start.getTime() - b.start.getTime() || Number(b.allDay) - Number(a.allDay));
+
+    return ahead[0] ?? null;
+}
+
 export function isFamilyEvent(event: ScheduledEvent, household: Household): boolean {
     return event.people.length >= household.members.length;
 }

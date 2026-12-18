@@ -35,6 +35,37 @@ test('tapping the hero shows the event', async ({ dashboard, page }) => {
     await expect(dashboard.sheet).toContainText("Ms. Park's Studio");
 });
 
+test.describe('once the day is done', () => {
+    test.use({ pinnedTime: '2026-06-11T03:40:00Z' });
+
+    test('the hero shows the next thing coming up', async ({ page }) => {
+        const hero = page.locator('.h-hero--empty');
+
+        await expect(hero.locator('.h-hero-title')).toHaveText([
+            'Nothing else scheduled today.',
+            'Thu, June 11: Wes in Montréal',
+        ]);
+        await expect(hero.locator('.h-hero-meta')).toHaveText('All day · Hotel William Gray');
+        for (const title of await hero.locator('.h-hero-title').all()) {
+            expect(
+                await title.evaluate((element) => element.scrollHeight <= element.clientHeight),
+                'the title is cut off',
+            ).toBe(true);
+        }
+    });
+});
+
+test.describe('with nothing coming up this week', () => {
+    test.use({ pinnedTime: '2026-07-26T16:00:00Z' });
+
+    test('the hero says to enjoy the quiet', async ({ page }) => {
+        const hero = page.locator('.h-hero--empty');
+
+        await expect(hero.locator('.h-hero-title')).toHaveText(['Nothing scheduled today.', 'Enjoy the quiet.']);
+        await expect(hero.locator('.h-hero-meta')).toHaveCount(0);
+    });
+});
+
 test('each lane lists what is left of the day for that person', async ({ page }) => {
     const lane = (name: string) =>
         page.locator('.h-lane').filter({ has: page.locator('.h-lane-head', { hasText: name }) });
@@ -85,7 +116,9 @@ test('the household lists everyone by name, in their colours', async ({ page }) 
 });
 
 test.describe('with five people', () => {
-    test.use({ morePeople: '[[people]]\nname = "Tadpole"\ncolor = "#8A4FFF"\n' });
+    test.use({
+        morePeople: '[[people]]\nname = "Tadpole"\ncolor = "#8A4FFF"\n',
+    });
 
     test('everyone still fits at the top and in the lanes', async ({ page }) => {
         const who = page.locator('.h-who');

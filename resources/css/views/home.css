@@ -197,7 +197,10 @@
 .h-hero-title {
     font-size: 72px;
     line-height: 0.95;
-    margin: 8px 0 8px;
+    /* Room for descenders, which the tight line height would otherwise cut off. */
+    padding-bottom: 0.2em;
+    margin: 8px 0 calc(8px - 0.2em);
+    flex: none;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -250,10 +253,13 @@
     color: var(--paper);
     flex-direction: column;
     justify-content: center;
+    gap: 6px;
 }
 .h-hero--empty .h-hero-title {
-    white-space: normal;
-    font-size: 56px;
+    font-size: 52px;
+}
+.h-hero--empty .h-hero-title + .h-hero-title {
+    margin-top: -0.2em;
 }
 
 .h-lanes {
