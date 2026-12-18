@@ -30,7 +30,6 @@ import {
 } from '@/lib/shell';
 import { useStore } from '@/lib/store';
 import type { DashboardProps } from '@/types/dashboard';
-import Agents from '@/views/Agents';
 import Calendar from '@/views/Calendar';
 import Control from '@/views/Control';
 import Home from '@/views/Home';
@@ -46,7 +45,6 @@ export default function Dashboard(props: DashboardProps) {
     const homeControl = useStable(props.homeControl);
     const weather = useStable(props.weather);
     const photos = useStable(props.photos);
-    const agents = useStable(props.agents);
 
     const current = useStore(view);
     const displayMode = useStore(mode);
@@ -102,7 +100,6 @@ export default function Dashboard(props: DashboardProps) {
                     {slot('shopping', <Shopping groceries={groceries} />)}
                     {slot('photos', <Photos photos={photos} />, true)}
                     {slot('control', <Control homeControl={homeControl} />)}
-                    {slot('agents', <Agents agents={agents} />)}
                     <Banners />
                 </main>
                 <Toasts />

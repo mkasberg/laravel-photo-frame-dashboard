@@ -60,12 +60,6 @@ mount it at `/app/household.toml` (see `compose.yaml`).
 `compose.yaml`'s `environment`) and the server fetches the forecast from [Open-Meteo](https://open-meteo.com)
 (free, no key) at most every 15 minutes, in °F and mph. Without them it shows sample weather.
 
-**Claude usage** is real too: set `CLAUDE_OAUTH_REFRESH_TOKEN` from a sign-in made just for the
-dashboard (steps in `.env.example`) and the Agents screen shows your subscription's session and weekly
-limits, checked at most every 5 minutes. It uses the undocumented endpoint behind claude.ai's usage
-page, so it may break without notice. Without it, the screen shows sample usage. Set `MUSE_PLAN` for a
-Muse card; Meta shares no Muse usage outside its app, so the card says where to look.
-
 **The Home screen** shows a thermostat and a few sensors from [Home Assistant](https://www.home-assistant.io).
 Set `HOME_ASSISTANT_URL`, `HOME_ASSISTANT_TOKEN` (a long-lived access token from your Home Assistant
 profile), `HOME_ASSISTANT_THERMOSTAT` (a `climate` entity) and `HOME_ASSISTANT_SENSORS` (entities to show
@@ -99,7 +93,7 @@ URL, e.g. `build: https://github.com/<you>/<your-fork>.git#main`.
 **`npm run deploy`** pushes your committed code to a Docker host over SSH (yours must be in its
 `docker` group), builds the image there, and runs it as a Dockge stack (`/opt/stacks/home-hq`). Put
 `DEPLOY_HOST=user@<host>` (and optionally `DEPLOY_PORT`, default 8000) in your `.env`, which git ignores.
-It passes your `WEATHER_*`, `IMMICH_*`, `HOME_ASSISTANT_*`, `CLAUDE_*` and `MUSE_PLAN` settings on to the stack, and copies your `household.toml`.
+It passes your `WEATHER_*`, `IMMICH_*`, `HOME_ASSISTANT_*` settings on to the stack, and copies your `household.toml`.
 
 **Dokku** builds the `Dockerfile` on `git push`:
 
@@ -153,7 +147,7 @@ uses to check its own work.
 
 | Path | What |
 | --- | --- |
-| `src/dashboard/` | The data, one module per domain (calendar, groceries, home, photos, weather, agents, people). Start here to plug in real data. |
+| `src/dashboard/` | The data, one module per domain (calendar, groceries, home, photos, weather, people). Start here to plug in real data. |
 | `src/http/handlers/`, `src/routes/web.rs` | The endpoints the page calls to change things. |
 | `tests/` | Feature tests for every endpoint and the dashboard props. |
 | `e2e/` | Playwright tests of every screen, with approved screenshots. |

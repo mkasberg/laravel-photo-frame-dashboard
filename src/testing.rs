@@ -34,9 +34,6 @@ pub fn configure() -> ApplicationBuilder {
             ("IMMICH_API_KEY", ""),
             ("WEATHER_LATITUDE", ""),
             ("WEATHER_LONGITUDE", ""),
-            ("CLAUDE_OAUTH_REFRESH_TOKEN", ""),
-            ("CLAUDE_PLAN", "Pro"),
-            ("MUSE_PLAN", ""),
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()

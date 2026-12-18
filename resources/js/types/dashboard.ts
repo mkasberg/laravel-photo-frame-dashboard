@@ -112,22 +112,6 @@ export type Photo = {
     takenOn: string;
 };
 
-export type Agent = {
-    id: string;
-    name: string;
-    plan: string;
-    color: string;
-    rgb: string;
-    /** `resetsAt` is null while the window hasn't started. */
-    meters: { label: string; windowMinutes: number; usedPercent: number; resetsAt: string | null }[];
-    /** Where this week's usage went, largest first. */
-    breakdown: { label: string; percent: number }[];
-    checkedAt: string | null;
-    stale: boolean;
-    problem: string | null;
-    note: string | null;
-};
-
 export type DashboardProps = {
     people: Household;
     calendar: Schedule;
@@ -135,5 +119,4 @@ export type DashboardProps = {
     homeControl: HomeControl;
     weather: Forecast;
     photos: Photo[];
-    agents: Agent[];
 };

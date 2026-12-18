@@ -13,7 +13,6 @@ const ITEMS: { view: ViewName; icon: IconName; label: string }[] = [
     { view: 'shopping', icon: 'cart', label: 'Shopping' },
     { view: 'photos', icon: 'photo', label: 'Photos' },
     { view: 'control', icon: 'sliders', label: 'Home' },
-    { view: 'agents', icon: 'robot', label: 'Agents' },
 ];
 
 export default memo(function Rail({ current }: { current: ViewName }) {

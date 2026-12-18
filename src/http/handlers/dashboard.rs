@@ -1,7 +1,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::dashboard::{Today, agents, calendar, groceries, home, people, photos, weather};
+use crate::dashboard::{Today, calendar, groceries, home, people, photos, weather};
 
 pub async fn show(request: Request) -> laravel::Result<Page> {
     let today = Today::for_request(&request);
@@ -16,7 +16,6 @@ pub async fn show(request: Request) -> laravel::Result<Page> {
             homeControl => inertia::lazy(async || home::control().await),
             weather => inertia::lazy(async move || weather::forecast(&weather_today).await),
             photos => inertia::lazy(async move || photos::library(&photos_today).await),
-            agents => inertia::lazy(async || agents::usage().await),
         },
     ))
 }

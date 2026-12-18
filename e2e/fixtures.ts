@@ -165,8 +165,6 @@ async function startServer(
             IMMICH_API_KEY: '',
             WEATHER_LATITUDE: '',
             WEATHER_LONGITUDE: '',
-            CLAUDE_PLAN: 'Pro',
-            MUSE_PLAN: 'Power',
             HOME_ASSISTANT_URL: homeAssistantUrl,
             HOME_ASSISTANT_TOKEN: homeAssistantUrl ? TOKEN : '',
             HOME_ASSISTANT_THERMOSTAT: 'climate.main_floor',
