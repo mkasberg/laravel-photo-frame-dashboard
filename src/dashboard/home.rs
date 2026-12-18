@@ -1,452 +1,339 @@
-//! Home control: lights, blinds, locks, the garage, climate, media, cameras and scenes.
+//! The Home screen: a thermostat and the state of a few sensors, from Home Assistant.
 //!
-//! Sample devices live in memory and reset when the server restarts. To drive real hardware, replace
-//! `Home`' fields and method bodies with calls to your hub's API (or model queries); the signatures can
-//! stay.
+//! Which entities it shows comes from `HOME_ASSISTANT_THERMOSTAT` and `HOME_ASSISTANT_SENSORS`. Without
+//! Home Assistant, or while it can't be reached, the screen says so rather than showing anything made up.
 
-use std::sync::Mutex;
-use std::time::Duration;
-
-use laravel::container::singleton;
+use laravel::cache;
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HomeControl {
-    pub rooms: Vec<Room>,
-    pub devices: Vec<Device>,
-    pub climate: Climate,
-    pub media: Media,
-    pub cameras: Vec<Camera>,
-    pub scenes: Vec<Scene>,
+use super::home_assistant::{HomeAssistant, State};
+use crate::config::services;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum HomeControl {
+    /// `HOME_ASSISTANT_URL` or `HOME_ASSISTANT_TOKEN` isn't set.
+    Unconfigured,
+    Unreachable,
+    Online {
+        thermostat: Option<Box<Thermostat>>,
+        sensors: Vec<Sensor>,
+    },
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct Room {
+/// A `climate` entity, in Home Assistant's units (°F here).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Thermostat {
+    pub name: String,
+    pub available: bool,
+    /// The HVAC mode, like `heat`, `cool`, `heat_cool` or `off`.
+    pub mode: String,
+    /// The modes the thermostat offers.
+    pub modes: Vec<String>,
+    /// What it's doing now, like `heating` or `idle`.
+    pub action: Option<String>,
+    pub current: Option<f64>,
+    /// The target in `heat` or `cool`; `None` in `off` and `heat_cool`.
+    pub setpoint: Option<f64>,
+    /// The range kept in `heat_cool`.
+    pub low: Option<f64>,
+    pub high: Option<f64>,
+    pub humidity: Option<f64>,
+    pub min: f64,
+    pub max: f64,
+}
+
+/// Any other entity, shown as its state: a garage door's `Closed`, a room's `74°`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Sensor {
     pub id: String,
     pub name: String,
+    pub kind: SensorKind,
+    pub value: String,
+    /// Worth a look, like a door left open.
+    pub alert: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct Device {
-    pub id: String,
-    pub room: String,
-    pub name: String,
-    /// Whether the device sometimes fails to respond, which the demo uses to show a connection error.
-    pub flaky: bool,
-    #[serde(flatten)]
-    pub state: DeviceState,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum DeviceState {
-    Light { on: bool, level: u8 },
-    Blind { position: u8 },
-    Lock { locked: bool },
-    Garage { door: GarageDoor },
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum GarageDoor {
-    Closed,
-    Open,
-    Opening,
-    Closing,
+pub enum SensorKind {
+    Garage,
+    Door,
+    Temperature,
+    Humidity,
+    Other,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct Climate {
-    pub current: f32,
-    pub setpoint: f32,
-    pub mode: ClimateMode,
-    pub humidity: u8,
-    pub outside: i32,
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Target {
+    Single(f64),
+    Range { low: f64, high: f64 },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Enum)]
-#[serde(rename_all = "lowercase")]
-pub enum ClimateMode {
-    Heat,
-    Cool,
-    Auto,
-    Off,
+/// Why the thermostat wasn't changed.
+#[derive(Debug, thiserror::Error)]
+pub enum Refusal {
+    #[error("Couldn't reach the thermostat · try again")]
+    Unreachable,
+    #[error("The thermostat can't switch to {0}")]
+    Mode(String),
+    #[error("Keep it between {min}° and {max}°")]
+    OutOfRange { min: f64, max: f64 },
 }
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Media {
-    pub room: String,
-    pub title: String,
-    pub artist: String,
-    pub playing: bool,
-    pub volume: u8,
-    pub art_url: String,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Camera {
-    pub id: String,
-    pub name: String,
-    pub snapshot_url: String,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct Scene {
-    pub id: String,
-    pub name: String,
-    pub icon: String,
-    pub settings: Vec<SceneSetting>,
-}
-
-/// What a scene does to one device: a light's brightness (0 is off) or a blind's position.
-#[derive(Debug, Clone, Serialize)]
-pub struct SceneSetting {
-    pub device: String,
-    pub value: u8,
-}
-
-/// The fields a request may change on a device. Fields that don't fit the device's kind are ignored.
-#[derive(Debug, Default, Clone)]
-pub struct DeviceChanges {
-    pub on: Option<bool>,
-    pub level: Option<u8>,
-    pub position: Option<u8>,
-    pub locked: Option<bool>,
-    pub door: Option<GarageDoor>,
-}
-
-/// A device that didn't answer in time.
-#[derive(Debug)]
-pub struct Unreachable {
-    pub name: String,
-}
-
-pub struct Home {
-    devices: Mutex<Vec<Device>>,
-    climate: Mutex<Climate>,
-    media: Mutex<Media>,
-}
-
-#[singleton]
-async fn home() -> laravel::Result<Home> {
-    Ok(Home {
-        devices: Mutex::new(sample_devices()),
-        climate: Mutex::new(Climate {
-            current: 20.5,
-            setpoint: 21.5,
-            mode: ClimateMode::Heat,
-            humidity: 42,
-            outside: 14,
-        }),
-        media: Mutex::new(Media {
-            room: "Kitchen".to_owned(),
-            title: "Harvest Moon".to_owned(),
-            artist: "Neil Young".to_owned(),
-            playing: true,
-            volume: 35,
-            art_url: "/images/media/harvest-vinyl.jpg".to_owned(),
-        }),
-    })
-}
-
-impl Home {
-    pub async fn snapshot(&self) -> laravel::Result<HomeControl> {
-        Ok(HomeControl {
-            rooms: rooms(),
-            devices: self.devices.lock().unwrap().clone(),
-            climate: self.climate.lock().unwrap().clone(),
-            media: self.media.lock().unwrap().clone(),
-            cameras: cameras(),
-            scenes: scenes(),
-        })
-    }
-
-    /// Applies `changes` to one device. `None` means no such device; a flaky one makes the caller wait,
-    /// then reports it unreachable and changes nothing.
-    pub async fn update_device(
-        &self,
-        id: &str,
-        changes: DeviceChanges,
-    ) -> laravel::Result<Option<Result<Device, Unreachable>>> {
-        let flaky = {
-            let mut devices = self.devices.lock().unwrap();
-            let Some(device) = devices.iter_mut().find(|device| device.id == id) else {
-                return Ok(None);
-            };
-
-            if !device.flaky {
-                device.state.apply(&changes);
-                return Ok(Some(Ok(device.clone())));
-            }
-            device.clone()
-        };
-
-        tokio::time::sleep(Duration::from_millis(2600)).await;
-
-        Ok(Some(Err(Unreachable { name: flaky.name })))
-    }
-
-    /// Applies each device's changes at once, as for "all lights off". Unknown and flaky devices are skipped.
-    pub async fn update_devices(&self, changes: Vec<(String, DeviceChanges)>) -> laravel::Result<()> {
-        let mut devices = self.devices.lock().unwrap();
-
-        for (id, changes) in changes {
-            if let Some(device) = devices.iter_mut().find(|device| device.id == id && !device.flaky) {
-                device.state.apply(&changes);
-            }
-        }
-
-        Ok(())
-    }
-
-    /// Sets every device the scene mentions. Leaving the house or going to bed also locks every lock.
-    pub async fn activate_scene(&self, id: &str) -> laravel::Result<Option<Scene>> {
-        let Some(scene) = scenes().into_iter().find(|scene| scene.id == id) else {
-            return Ok(None);
-        };
-        let locks_up = matches!(id, "away" | "night");
-        let mut devices = self.devices.lock().unwrap();
-
-        for device in devices.iter_mut() {
-            match (
-                &mut device.state,
-                scene.settings.iter().find(|setting| setting.device == device.id),
-            ) {
-                (DeviceState::Blind { position }, Some(setting)) => *position = setting.value,
-                (DeviceState::Light { on, level }, Some(setting)) => {
-                    *on = setting.value > 0;
-                    if setting.value > 0 {
-                        *level = setting.value;
-                    }
-                }
-                (DeviceState::Lock { locked }, _) if locks_up => *locked = true,
-                _ => {}
-            }
-        }
-
-        Ok(Some(scene))
-    }
-
-    /// Sets the thermostat. Raising the setpoint while it's off turns the heat on.
-    pub async fn update_climate(&self, setpoint: Option<f32>, mode: Option<ClimateMode>) -> laravel::Result<Climate> {
-        let mut climate = self.climate.lock().unwrap();
-
-        if let Some(setpoint) = setpoint {
-            climate.setpoint = setpoint.clamp(15.0, 28.0);
-            if climate.mode == ClimateMode::Off {
-                climate.mode = ClimateMode::Heat;
-            }
-        }
-        if let Some(mode) = mode {
-            climate.mode = mode;
-        }
-
-        Ok(climate.clone())
-    }
-
-    pub async fn update_media(&self, playing: Option<bool>, volume: Option<u8>) -> laravel::Result<Media> {
-        let mut media = self.media.lock().unwrap();
-
-        if let Some(playing) = playing {
-            media.playing = playing;
-        }
-        if let Some(volume) = volume {
-            media.volume = volume.min(100);
-        }
-
-        Ok(media.clone())
-    }
-}
-
-impl DeviceState {
-    fn apply(&mut self, changes: &DeviceChanges) {
+impl Refusal {
+    /// The request field the refusal is about.
+    pub fn field(&self) -> &'static str {
         match self {
-            Self::Light { on, level } => {
-                *on = changes.on.unwrap_or(*on);
-                *level = changes.level.unwrap_or(*level);
-            }
-            Self::Blind { position } => *position = changes.position.unwrap_or(*position),
-            Self::Lock { locked } => *locked = changes.locked.unwrap_or(*locked),
-            Self::Garage { door } => *door = changes.door.unwrap_or(*door),
+            Self::Unreachable => "climate",
+            Self::Mode(_) => "mode",
+            Self::OutOfRange { .. } => "setpoint",
         }
     }
 }
 
-fn rooms() -> Vec<Room> {
-    [
-        ("kitchen", "Kitchen"),
-        ("living", "Living Room"),
-        ("entry", "Entry + Garage"),
-        ("upstairs", "Upstairs"),
-        ("yard", "Backyard"),
-    ]
-    .into_iter()
-    .map(|(id, name)| Room {
-        id: id.to_owned(),
-        name: name.to_owned(),
-    })
-    .collect()
+/// The page polls every 90 seconds; this only spares Home Assistant a burst of reloads...
+const CACHE: &str = "home:control";
+
+pub async fn control() -> laravel::Result<HomeControl> {
+    let Some(home_assistant) = HomeAssistant::configured() else {
+        return Ok(HomeControl::Unconfigured);
+    };
+
+    let fetched = cache::remember(CACHE, 5.seconds(), async move || fetch(&home_assistant).await).await;
+
+    match fetched {
+        Ok(control) => Ok(control),
+        Err(error) => {
+            tracing::warn!(%error, "couldn't reach Home Assistant");
+            Ok(HomeControl::Unreachable)
+        }
+    }
 }
 
-fn cameras() -> Vec<Camera> {
-    [
-        ("c-front", "Front Porch", "porch-steps"),
-        ("c-drive", "Driveway", "driveway-maple"),
-        ("c-yard", "Backyard", "garden-yard"),
-    ]
-    .into_iter()
-    .map(|(id, name, seed)| Camera {
-        id: id.to_owned(),
-        name: name.to_owned(),
-        snapshot_url: format!("/images/cameras/{seed}.jpg"),
-    })
-    .collect()
+pub async fn set_temperature(target: Target) -> laravel::Result<Result<(), Refusal>> {
+    let (home_assistant, id, thermostat) = match thermostat().await {
+        Ok(found) => found,
+        Err(refusal) => return Ok(Err(refusal)),
+    };
+    let within = |degrees: f64| (thermostat.min..=thermostat.max).contains(&degrees);
+
+    let data = match target {
+        Target::Single(degrees) if within(degrees) => json!({ "entity_id": id, "temperature": degrees }),
+        Target::Range { low, high } if within(low) && within(high) && low < high => {
+            json!({ "entity_id": id, "target_temp_low": low, "target_temp_high": high })
+        }
+        _ => {
+            return Ok(Err(Refusal::OutOfRange {
+                min: thermostat.min,
+                max: thermostat.max,
+            }));
+        }
+    };
+
+    call(&home_assistant, "set_temperature", data).await
 }
 
-/// A scene as the sample lists it: id, name, icon, and each device's value.
-type SceneRow = (&'static str, &'static str, &'static str, &'static [(&'static str, u8)]);
+pub async fn set_mode(mode: &str) -> laravel::Result<Result<(), Refusal>> {
+    let (home_assistant, id, thermostat) = match thermostat().await {
+        Ok(found) => found,
+        Err(refusal) => return Ok(Err(refusal)),
+    };
+    if !thermostat.modes.iter().any(|offered| offered == mode) {
+        return Ok(Err(Refusal::Mode(mode.to_owned())));
+    }
 
-fn scenes() -> Vec<Scene> {
-    let scenes: [SceneRow; 5] = [
-        (
-            "morning",
-            "Morning",
-            "sunrise",
-            &[
-                ("k-pend", 100),
-                ("k-under", 80),
-                ("l-blinds", 100),
-                ("l-lamp", 0),
-                ("u-hall", 60),
-            ],
-        ),
-        (
-            "dinner",
-            "Dinner",
-            "utensils",
-            &[
-                ("k-pend", 55),
-                ("k-under", 30),
-                ("k-island", 70),
-                ("l-lamp", 40),
-                ("l-ceil", 0),
-            ],
-        ),
-        (
-            "movie",
-            "Movie",
-            "film",
-            &[
-                ("k-pend", 0),
-                ("k-under", 15),
-                ("k-island", 0),
-                ("l-lamp", 15),
-                ("l-ceil", 0),
-                ("l-blinds", 0),
-                ("l-fire", 30),
-            ],
-        ),
-        (
-            "away",
-            "Away",
-            "away",
-            &[
-                ("k-pend", 0),
-                ("k-under", 0),
-                ("k-island", 0),
-                ("l-lamp", 0),
-                ("l-ceil", 0),
-                ("l-fire", 0),
-                ("u-maya", 0),
-                ("u-hall", 0),
-                ("e-porch", 100),
-            ],
-        ),
-        (
-            "night",
-            "Goodnight",
-            "moon",
-            &[
-                ("k-pend", 0),
-                ("k-under", 10),
-                ("k-island", 0),
-                ("l-lamp", 0),
-                ("l-ceil", 0),
-                ("l-fire", 0),
-                ("u-hall", 10),
-                ("u-otto", 15),
-                ("e-porch", 0),
-            ],
-        ),
-    ];
+    call(
+        &home_assistant,
+        "set_hvac_mode",
+        json!({ "entity_id": id, "hvac_mode": mode }),
+    )
+    .await
+}
 
-    scenes
-        .into_iter()
-        .map(|(id, name, icon, settings)| Scene {
-            id: id.to_owned(),
-            name: name.to_owned(),
-            icon: icon.to_owned(),
-            settings: settings
+/// The thermostat as it is right now, skipping the cache so a change is checked against its real modes and range.
+async fn thermostat() -> Result<(HomeAssistant, String, Thermostat), Refusal> {
+    let home_assistant = HomeAssistant::configured().ok_or(Refusal::Unreachable)?;
+    let entity = Settings::load().thermostat.ok_or(Refusal::Unreachable)?;
+
+    match home_assistant.state(&entity.id).await {
+        Ok(Some(state)) if state.is_available() => {
+            let thermostat = Thermostat::new(&entity, &state);
+            Ok((home_assistant, entity.id, thermostat))
+        }
+        Ok(_) => Err(Refusal::Unreachable),
+        Err(error) => {
+            tracing::warn!(%error, "couldn't reach Home Assistant");
+            Err(Refusal::Unreachable)
+        }
+    }
+}
+
+async fn call(home_assistant: &HomeAssistant, service: &str, data: Value) -> laravel::Result<Result<(), Refusal>> {
+    if let Err(error) = home_assistant.call_service("climate", service, data).await {
+        tracing::warn!(%error, service, "Home Assistant refused a thermostat change");
+        return Ok(Err(Refusal::Unreachable));
+    }
+    cache::forget(CACHE).await?;
+
+    Ok(Ok(()))
+}
+
+async fn fetch(home_assistant: &HomeAssistant) -> laravel::Result<HomeControl> {
+    let settings = Settings::load();
+
+    let thermostat = match &settings.thermostat {
+        Some(entity) => match home_assistant.state(&entity.id).await? {
+            Some(state) => Some(Box::new(Thermostat::new(entity, &state))),
+            None => {
+                tracing::warn!(entity = entity.id, "Home Assistant has no such thermostat");
+                None
+            }
+        },
+        None => None,
+    };
+
+    let mut sensors = Vec::new();
+    for entity in &settings.sensors {
+        let state = home_assistant.state(&entity.id).await?;
+        if state.is_none() {
+            tracing::warn!(entity = entity.id, "Home Assistant has no such entity");
+        }
+        sensors.push(Sensor::new(entity, state.as_ref()));
+    }
+
+    Ok(HomeControl::Online { thermostat, sensors })
+}
+
+/// An entity from the config: its ID, and the name to show instead of Home Assistant's.
+#[derive(Debug, Clone)]
+struct Entity {
+    id: String,
+    name: Option<String>,
+}
+
+struct Settings {
+    thermostat: Option<Entity>,
+    sensors: Vec<Entity>,
+}
+
+impl Settings {
+    fn load() -> Self {
+        let config = laravel::config();
+        let settings = config.section::<services::HomeAssistant>();
+
+        Self {
+            thermostat: settings.thermostat.as_deref().and_then(Entity::parse),
+            sensors: settings
+                .sensors
                 .iter()
-                .map(|(device, value)| SceneSetting {
-                    device: device.to_string(),
-                    value: *value,
-                })
+                .filter_map(|setting| Entity::parse(setting))
                 .collect(),
-        })
-        .collect()
+        }
+    }
 }
 
-fn sample_devices() -> Vec<Device> {
-    let light = |on, level| DeviceState::Light { on, level };
-    let lock = DeviceState::Lock { locked: true };
+impl Entity {
+    /// Reads `binary_sensor.garage_door=Garage`, or just `binary_sensor.garage_door`.
+    fn parse(setting: &str) -> Option<Self> {
+        let (id, name) = match setting.split_once('=') {
+            Some((id, name)) => (id.trim(), Some(name.trim()).filter(|name| !name.is_empty())),
+            None => (setting.trim(), None),
+        };
+        if id.is_empty() {
+            return None;
+        }
 
-    let devices = [
-        ("k-pend", "kitchen", "Pendants", light(true, 80)),
-        ("k-under", "kitchen", "Under Cabinet", light(true, 55)),
-        ("k-island", "kitchen", "Island", light(false, 100)),
-        (
-            "k-speaker",
-            "kitchen",
-            "Window Shade",
-            DeviceState::Blind { position: 100 },
-        ),
-        ("l-lamp", "living", "Floor Lamp", light(true, 45)),
-        ("l-ceil", "living", "Ceiling", light(false, 100)),
-        ("l-blinds", "living", "Blinds", DeviceState::Blind { position: 60 }),
-        ("l-fire", "living", "Mantel", light(false, 70)),
-        ("e-door", "entry", "Front Door", lock.clone()),
-        ("e-porch", "entry", "Porch", light(true, 100)),
-        (
-            "g-door",
-            "entry",
-            "Garage",
-            DeviceState::Garage {
-                door: GarageDoor::Closed,
-            },
-        ),
-        ("g-side", "entry", "Side Door", lock.clone()),
-        ("u-maya", "upstairs", "Buzzsaw's Lamp", light(true, 30)),
-        ("u-otto", "upstairs", "Skidmark's Nightlight", light(false, 15)),
-        ("u-hall", "upstairs", "Hallway", light(false, 60)),
-        ("u-bath", "upstairs", "Bathroom", light(false, 100)),
-        ("y-string", "yard", "String Lights", light(false, 100)),
-        ("y-back", "yard", "Back Door", lock),
-        ("y-flood", "yard", "Floodlight", light(false, 100)),
-    ];
-
-    devices
-        .into_iter()
-        .map(|(id, room, name, state)| Device {
+        Some(Self {
             id: id.to_owned(),
-            room: room.to_owned(),
-            name: name.to_owned(),
-            flaky: id == "y-string",
-            state,
+            name: name.map(str::to_owned),
         })
-        .collect()
+    }
+
+    fn name(&self, state: Option<&State>) -> String {
+        self.name
+            .clone()
+            .or_else(|| state.map(State::friendly_name))
+            .unwrap_or_else(|| self.id.clone())
+    }
+}
+
+impl Thermostat {
+    fn new(entity: &Entity, state: &State) -> Self {
+        Self {
+            name: entity.name(Some(state)),
+            available: state.is_available(),
+            mode: state.state.clone(),
+            modes: state.attribute("hvac_modes").unwrap_or_default(),
+            action: state.attribute("hvac_action"),
+            current: state.attribute("current_temperature"),
+            setpoint: state.attribute("temperature"),
+            low: state.attribute("target_temp_low"),
+            high: state.attribute("target_temp_high"),
+            humidity: state.attribute("current_humidity"),
+            min: state.attribute("min_temp").unwrap_or(50.0),
+            max: state.attribute("max_temp").unwrap_or(90.0),
+        }
+    }
+}
+
+impl Sensor {
+    fn new(entity: &Entity, state: Option<&State>) -> Self {
+        let device_class: Option<String> = state.and_then(|state| state.attribute("device_class"));
+        let kind = match device_class.as_deref() {
+            Some("garage_door" | "garage") => SensorKind::Garage,
+            Some("door" | "window" | "opening") => SensorKind::Door,
+            Some("temperature") => SensorKind::Temperature,
+            Some("humidity" | "moisture") if !entity.id.starts_with("binary_sensor.") => SensorKind::Humidity,
+            _ => SensorKind::Other,
+        };
+        let (value, alert) = match state {
+            Some(state) if state.is_available() => describe(state, kind),
+            _ => ("Unavailable".to_owned(), false),
+        };
+
+        Self {
+            id: entity.id.clone(),
+            name: entity.name(state),
+            kind,
+            value,
+            alert,
+        }
+    }
+}
+
+/// The state as the screen shows it, and whether it's worth a look.
+fn describe(state: &State, kind: SensorKind) -> (String, bool) {
+    let on = state.state == "on";
+    if state.entity_id.starts_with("binary_sensor.") {
+        return match kind {
+            SensorKind::Garage | SensorKind::Door => (if on { "Open" } else { "Closed" }.to_owned(), on),
+            _ => (if on { "On" } else { "Off" }.to_owned(), false),
+        };
+    }
+
+    let unit: Option<String> = state.attribute("unit_of_measurement");
+    let value = match (state.state.parse::<f64>(), unit.as_deref()) {
+        (Ok(number), Some("°F" | "°C")) => format!("{}°", number.round()),
+        (Ok(number), Some("%")) => format!("{}%", number.round()),
+        (Ok(number), Some(unit)) => format!("{} {unit}", (number * 10.0).round() / 10.0),
+        (Ok(number), None) => format!("{}", (number * 10.0).round() / 10.0),
+        (Err(_), _) => capitalize(&state.state),
+    };
+
+    (value, false)
+}
+
+fn capitalize(text: &str) -> String {
+    let mut characters = text.chars();
+    match characters.next() {
+        Some(first) => first
+            .to_uppercase()
+            .chain(characters)
+            .collect::<String>()
+            .replace('_', " "),
+        None => String::new(),
+    }
 }

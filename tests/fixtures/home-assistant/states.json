@@ -1,0 +1,53 @@
+[
+    {
+        "entity_id": "climate.main_floor",
+        "state": "heat",
+        "attributes": {
+            "hvac_modes": ["off", "heat", "cool", "heat_cool"],
+            "temperature_unit": "°F",
+            "min_temp": 45,
+            "max_temp": 92,
+            "fan_modes": ["on", "auto"],
+            "current_temperature": 71,
+            "temperature": 72,
+            "target_temp_high": null,
+            "target_temp_low": null,
+            "current_humidity": 26.0,
+            "fan_mode": "auto",
+            "hvac_action": "heating",
+            "friendly_name": "Main Floor",
+            "supported_features": 399
+        },
+        "last_changed": "2026-06-10T14:02:11.189697+00:00",
+        "last_reported": "2026-06-10T19:11:01.618299+00:00",
+        "last_updated": "2026-06-10T19:11:01.618299+00:00",
+        "context": { "id": "01JXQ2M8T0000000000000000A", "parent_id": null, "user_id": null }
+    },
+    {
+        "entity_id": "binary_sensor.garage_door",
+        "state": "off",
+        "attributes": {
+            "device_class": "garage_door",
+            "icon": "mdi:garage-variant",
+            "friendly_name": "Garage Tilt Sensor"
+        },
+        "last_changed": "2026-06-10T17:52:45.944025+00:00",
+        "last_reported": "2026-06-10T17:52:45.944025+00:00",
+        "last_updated": "2026-06-10T17:52:45.944025+00:00",
+        "context": { "id": "01JXQ2M8T0000000000000000B", "parent_id": null, "user_id": null }
+    },
+    {
+        "entity_id": "sensor.buzzsaws_room_temperature",
+        "state": "73.58",
+        "attributes": {
+            "state_class": "measurement",
+            "unit_of_measurement": "°F",
+            "device_class": "temperature",
+            "friendly_name": "Buzzsaw's Room"
+        },
+        "last_changed": "2026-06-10T19:16:38.548772+00:00",
+        "last_reported": "2026-06-10T19:16:38.548772+00:00",
+        "last_updated": "2026-06-10T19:16:38.548772+00:00",
+        "context": { "id": "01JXQ2M8T0000000000000000C", "parent_id": null, "user_id": null }
+    }
+]

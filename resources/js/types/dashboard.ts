@@ -50,33 +50,40 @@ export type GroceryList = {
     usuals: string[];
 };
 
-export type GarageDoor = 'closed' | 'open' | 'opening' | 'closing';
-
-export type Device = {
-    id: string;
-    room: string;
+/** A `climate` entity from Home Assistant, in its units (°F). */
+export type Thermostat = {
     name: string;
-    flaky: boolean;
-} & (
-    | { kind: 'light'; on: boolean; level: number }
-    | { kind: 'blind'; position: number }
-    | { kind: 'lock'; locked: boolean }
-    | { kind: 'garage'; door: GarageDoor }
-);
-
-export type ClimateMode = 'heat' | 'cool' | 'auto' | 'off';
-
-export type HomeControl = {
-    rooms: { id: string; name: string }[];
-    devices: Device[];
-    climate: { current: number; setpoint: number; mode: ClimateMode; humidity: number; outside: number };
-    media: { room: string; title: string; artist: string; playing: boolean; volume: number; artUrl: string };
-    cameras: { id: string; name: string; snapshotUrl: string }[];
-    scenes: { id: string; name: string; icon: string; settings: { device: string; value: number }[] }[];
+    available: boolean;
+    /** Home Assistant's HVAC mode, like `heat`, `cool`, `heat_cool` or `off`. */
+    mode: string;
+    modes: string[];
+    /** What it's doing now, like `heating` or `idle`. */
+    action: string | null;
+    current: number | null;
+    /** The target in `heat` or `cool`; null in `off` and `heat_cool`. */
+    setpoint: number | null;
+    /** The range kept in `heat_cool`. */
+    low: number | null;
+    high: number | null;
+    humidity: number | null;
+    min: number;
+    max: number;
 };
 
-export type Camera = HomeControl['cameras'][number];
-export type Scene = HomeControl['scenes'][number];
+export type Sensor = {
+    id: string;
+    name: string;
+    kind: 'garage' | 'door' | 'temperature' | 'humidity' | 'other';
+    /** The state as the screen shows it, like `Closed` or `74°`. */
+    value: string;
+    /** Worth a look, like a door left open. */
+    alert: boolean;
+};
+
+export type HomeControl =
+    | { status: 'unconfigured' }
+    | { status: 'unreachable' }
+    | { status: 'online'; thermostat: Thermostat | null; sensors: Sensor[] };
 
 export type Condition = 'sun' | 'moon' | 'partly' | 'cloud' | 'rain' | 'snow';
 

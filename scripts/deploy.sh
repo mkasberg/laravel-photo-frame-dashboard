@@ -10,7 +10,8 @@
 #   DEPLOY_STACK=home-hq            (stack name in Dockge)
 #   DEPLOY_STACKS=/opt/stacks       (Dockge's stacks directory)
 # and passes on the dashboard's own settings, when set:
-#   WEATHER_LATITUDE, WEATHER_LONGITUDE, IMMICH_URL, IMMICH_API_KEY, CLAUDE_OAUTH_REFRESH_TOKEN,
+#   WEATHER_LATITUDE, WEATHER_LONGITUDE, IMMICH_URL, IMMICH_API_KEY, HOME_ASSISTANT_URL,
+#   HOME_ASSISTANT_TOKEN, HOME_ASSISTANT_THERMOSTAT, HOME_ASSISTANT_SENSORS, CLAUDE_OAUTH_REFRESH_TOKEN,
 #   CLAUDE_PLAN, MUSE_PLAN (see .env.example)
 # They are written into the stack's compose.yaml on the host, so Dockge shows them. household.toml, when
 # there is one, is copied beside it and mounted into the container.
@@ -20,7 +21,7 @@ cd "$(dirname "$0")/.."
 if [ -f .env ]; then
     while IFS='=' read -r key value; do
         [ -z "${!key:-}" ] && export "$key=$value"
-    done < <(grep -E '^(DEPLOY|WEATHER|IMMICH|CLAUDE|MUSE)_[A-Z_]+=' .env)
+    done < <(grep -E '^(DEPLOY|WEATHER|IMMICH|HOME_ASSISTANT|CLAUDE|MUSE)_[A-Z_]+=' .env)
 fi
 
 : "${DEPLOY_HOST:?Set DEPLOY_HOST (e.g. user@192.168.0.50) in the environment or .env}"
@@ -32,8 +33,11 @@ image="$stack:latest"
 revision=$(git rev-parse --short HEAD)
 
 settings=""
-for key in WEATHER_LATITUDE WEATHER_LONGITUDE IMMICH_URL IMMICH_API_KEY CLAUDE_OAUTH_REFRESH_TOKEN CLAUDE_PLAN MUSE_PLAN; do
-    if [ -n "${!key:-}" ]; then settings+=$'\n'"            $key: '${!key}'"; fi
+for key in WEATHER_LATITUDE WEATHER_LONGITUDE IMMICH_URL IMMICH_API_KEY \
+    HOME_ASSISTANT_URL HOME_ASSISTANT_TOKEN HOME_ASSISTANT_THERMOSTAT HOME_ASSISTANT_SENSORS \
+    CLAUDE_OAUTH_REFRESH_TOKEN CLAUDE_PLAN MUSE_PLAN; do
+    # A single-quoted YAML string escapes ' as '', for names like "Kids' room"...
+    if [ -n "${!key:-}" ]; then settings+=$'\n'"            $key: '${!key//\'/\'\'}'"; fi
 done
 
 household=""

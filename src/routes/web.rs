@@ -1,9 +1,7 @@
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{
-    checked_groceries, climate, dashboard, device_states, devices, groceries, media, photos, scenes,
-};
+use crate::http::handlers::{checked_groceries, climate, dashboard, groceries, photos};
 
 pub fn routes(route: &mut Router) {
     route.get("/", dashboard::show);
@@ -11,11 +9,7 @@ pub fn routes(route: &mut Router) {
     resource!(groceries::{store, update});
     resource!(checked_groceries).single();
 
-    resource!(devices::{update});
-    resource!(device_states).single();
-    resource!(scenes::activation).single();
     resource!(climate).single();
-    resource!(media).single();
 
     resource!(photos::{show});
     resource!(photos::thumbnail).single();

@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
+import { FakeHomeAssistant, TOKEN } from './home-assistant';
+
 /** Wednesday, June 10, 2026 at 3:18 PM in New York: the moment the original demo was set at. */
 export const NOW = '2026-06-10T19:18:00Z';
 
@@ -79,13 +81,33 @@ export class Dashboard {
     }
 }
 
-export const test = base.extend<{ server: Server; dashboard: Dashboard; pinnedTime: string; fakeClock: boolean }>({
+type Fixtures = {
+    server: Server;
+    dashboard: Dashboard;
+    homeAssistant: FakeHomeAssistant;
+    pinnedTime: string;
+    fakeClock: boolean;
+    /** Whether the server is told where Home Assistant is. */
+    homeAssistantConfigured: boolean;
+};
+
+export const test = base.extend<Fixtures>({
     pinnedTime: [NOW, { option: true }],
     // Performance tests turn this off: timing work needs the real clock.
     fakeClock: [true, { option: true }],
+    homeAssistantConfigured: [true, { option: true }],
 
-    server: async ({ pinnedTime }, use) => {
-        const { process: child, url, output } = await startServer(pinnedTime);
+    // Playwright reads a fixture's dependencies from this pattern, so it must be there even when empty.
+    // eslint-disable-next-line no-empty-pattern
+    homeAssistant: async ({}, use) => {
+        const homeAssistant = new FakeHomeAssistant();
+        await use(homeAssistant);
+        await homeAssistant.stop();
+    },
+
+    server: async ({ pinnedTime, homeAssistant, homeAssistantConfigured }, use) => {
+        const homeAssistantUrl = homeAssistantConfigured ? await homeAssistant.start() : '';
+        const { process: child, url, output } = await startServer(pinnedTime, homeAssistantUrl);
         await use({ url, output });
         child.kill('SIGKILL');
     },
@@ -112,7 +134,10 @@ export const test = base.extend<{ server: Server; dashboard: Dashboard; pinnedTi
 
 export { expect };
 
-async function startServer(now: string): Promise<{ process: ChildProcess; url: string; output: () => string }> {
+async function startServer(
+    now: string,
+    homeAssistantUrl: string,
+): Promise<{ process: ChildProcess; url: string; output: () => string }> {
     const child = spawn(BINARY, ['serve'], {
         env: {
             ...process.env,
@@ -138,6 +163,10 @@ async function startServer(now: string): Promise<{ process: ChildProcess; url: s
             WEATHER_LONGITUDE: '',
             CLAUDE_PLAN: 'Pro',
             MUSE_PLAN: 'Power',
+            HOME_ASSISTANT_URL: homeAssistantUrl,
+            HOME_ASSISTANT_TOKEN: homeAssistantUrl ? TOKEN : '',
+            HOME_ASSISTANT_THERMOSTAT: 'climate.main_floor',
+            HOME_ASSISTANT_SENSORS: 'binary_sensor.garage_door=Garage,sensor.buzzsaws_room_temperature',
         },
         stdio: ['ignore', 'pipe', 'pipe'],
     });

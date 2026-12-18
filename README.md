@@ -44,7 +44,7 @@ The fun part is replacing the rest with your own life.
 2. **Hand it to your agent.** `AGENTS.md` tells coding agents how the app is laid out, the frame's
    browser limits, and how to check their work. Ask for things like:
    - "Keep the grocery list in the database instead of memory."
-   - "Show our Home Assistant lights on the Home screen."
+   - "Add our Home Assistant lights to the Home screen."
    - "Let us add events from the frame, through the Google Calendar API."
 3. **Let the tests keep it honest.** `cargo test` and `npm run test:e2e` drive the real server and
    page the way the frame does; the agent runs them to know its change works.
@@ -65,6 +65,12 @@ dashboard (steps in `.env.example`) and the Agents screen shows your subscriptio
 limits, checked at most every 5 minutes. It uses the undocumented endpoint behind claude.ai's usage
 page, so it may break without notice. Without it, the screen shows sample usage. Set `MUSE_PLAN` for a
 Muse card; Meta shares no Muse usage outside its app, so the card says where to look.
+
+**The Home screen** shows a thermostat and a few sensors from [Home Assistant](https://www.home-assistant.io).
+Set `HOME_ASSISTANT_URL`, `HOME_ASSISTANT_TOKEN` (a long-lived access token from your Home Assistant
+profile), `HOME_ASSISTANT_THERMOSTAT` (a `climate` entity) and `HOME_ASSISTANT_SENSORS` (entities to show
+the state of, comma-separated, each optionally `entity_id=Name`); see `.env.example`. The server talks to
+Home Assistant, so the token never reaches the frame. Without it, the screen says it isn't connected.
 
 ## Run it on your homelab
 
@@ -87,7 +93,7 @@ URL, e.g. `build: https://github.com/<you>/<your-fork>.git#main`.
 **`npm run deploy`** pushes your committed code to a Docker host over SSH (yours must be in its
 `docker` group), builds the image there, and runs it as a Dockge stack (`/opt/stacks/home-hq`). Put
 `DEPLOY_HOST=user@<host>` (and optionally `DEPLOY_PORT`, default 8000) in your `.env`, which git ignores.
-It passes your `WEATHER_*`, `IMMICH_*`, `CLAUDE_*` and `MUSE_PLAN` settings on to the stack, and copies your `household.toml`.
+It passes your `WEATHER_*`, `IMMICH_*`, `HOME_ASSISTANT_*`, `CLAUDE_*` and `MUSE_PLAN` settings on to the stack, and copies your `household.toml`.
 
 **Dokku** builds the `Dockerfile` on `git push`:
 
@@ -150,7 +156,7 @@ uses to check its own work.
 | `resources/css/` | The original's plain CSS. |
 
 Hold the clock in the sidebar (or press **D**) for demo controls: time of day, ambient and night
-modes, an empty day, and doorbell and leak alerts.
+modes, an empty day, and a leak alert.
 
 ## License
 

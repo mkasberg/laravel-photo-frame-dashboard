@@ -8,6 +8,7 @@ pub mod agents;
 pub mod calendar;
 pub mod groceries;
 pub mod home;
+pub mod home_assistant;
 pub mod people;
 pub mod photos;
 pub mod weather;

@@ -409,6 +409,10 @@
 }
 .h-st-row span {
     color: var(--ink-2);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .h-st-row.is-warn {
     color: #b45f00;

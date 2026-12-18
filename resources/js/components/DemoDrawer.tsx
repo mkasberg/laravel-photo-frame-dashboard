@@ -1,10 +1,9 @@
-import { garageBanner, leakAlert, packageBanner, ringDoorbell } from '@/lib/alerts';
+import { leakAlert } from '@/lib/alerts';
 import { now, setDemoTime, useMinute } from '@/lib/clock';
 import { time } from '@/lib/format';
 import type { CalendarMode } from '@/lib/schedule';
 import { demo, setMode } from '@/lib/shell';
 import { useStore } from '@/lib/store';
-import type { Camera } from '@/types/dashboard';
 
 import Icon from './Icon';
 
@@ -21,7 +20,7 @@ const CALENDAR_MODES: { mode: CalendarMode; label: string }[] = [
 ];
 
 /** The hidden demo controls: hold the rail clock, or press D. */
-export default function DemoDrawer({ doorCamera }: { doorCamera?: Camera }) {
+export default function DemoDrawer() {
     useMinute();
     const state = useStore(demo);
     const close = () => demo.set({ ...demo.get(), drawerOpen: false });
@@ -80,16 +79,6 @@ export default function DemoDrawer({ doorCamera }: { doorCamera?: Camera }) {
                     <div className="demo-sec">
                         <div className="label label--light">Alerts</div>
                         <div className="demo-grid">
-                            {doorCamera && (
-                                <button
-                                    onClick={() => {
-                                        close();
-                                        ringDoorbell(doorCamera);
-                                    }}
-                                >
-                                    Doorbell
-                                </button>
-                            )}
                             <button
                                 onClick={() => {
                                     close();
@@ -98,24 +87,6 @@ export default function DemoDrawer({ doorCamera }: { doorCamera?: Camera }) {
                             >
                                 Water leak
                             </button>
-                            <button
-                                onClick={() => {
-                                    close();
-                                    garageBanner();
-                                }}
-                            >
-                                Garage open
-                            </button>
-                            {doorCamera && (
-                                <button
-                                    onClick={() => {
-                                        close();
-                                        packageBanner(doorCamera);
-                                    }}
-                                >
-                                    Package
-                                </button>
-                            )}
                         </div>
                     </div>
                     <div className="demo-sec">

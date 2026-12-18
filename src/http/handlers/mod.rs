@@ -1,9 +1,5 @@
 pub mod checked_groceries;
 pub mod climate;
 pub mod dashboard;
-pub mod device_states;
-pub mod devices;
 pub mod groceries;
-pub mod media;
 pub mod photos;
-pub mod scenes;

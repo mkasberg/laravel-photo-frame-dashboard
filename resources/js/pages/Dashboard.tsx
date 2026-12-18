@@ -110,7 +110,7 @@ export default function Dashboard(props: DashboardProps) {
                 <TakeoverLayer />
                 <Ambient active={displayMode === 'ambient'} photos={photos} events={events} weather={weather} />
                 <Night active={displayMode === 'night'} events={events} weather={weather} />
-                <DemoDrawer doorCamera={homeControl.cameras[0]} />
+                <DemoDrawer />
                 <Diag />
             </div>
         </HouseholdContext.Provider>

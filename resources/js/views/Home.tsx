@@ -7,6 +7,7 @@ import Icon from '@/components/Icon';
 import Slideshow from '@/components/Slideshow';
 import { now, useHour, useMinute, ViewActive } from '@/lib/clock';
 import { addDays, minutes, month, period, time, timeRange, weekday } from '@/lib/format';
+import { SENSOR_ICONS } from '@/lib/home';
 import { personIn, personStyle, useHousehold } from '@/lib/household';
 import { eventColor, isFamilyEvent, leaveBy, nextEvent, timedOn, type ScheduledEvent } from '@/lib/schedule';
 import { go } from '@/lib/shell';
@@ -305,31 +306,51 @@ function ShoppingTile({ groceries }: { groceries: GroceryList }) {
     );
 }
 
+/** Up to three lines: the temperature inside, then the sensors, anything worth a look first. */
 function StatusTile({ homeControl }: { homeControl: HomeControl }) {
-    const lightsOn = homeControl.devices.filter((device) => device.kind === 'light' && device.on).length;
-    const unlocked = homeControl.devices.filter((device) => device.kind === 'lock' && !device.locked);
-    const garage = homeControl.devices.find((device) => device.kind === 'garage');
-    const garageOpen = garage?.kind === 'garage' && garage.door !== 'closed';
-    const secure = !unlocked.length && !garageOpen;
-    const security = secure ? 'All locked' : garageOpen ? 'Garage open' : `${unlocked[0].name} unlocked`;
+    if (homeControl.status !== 'online') {
+        return (
+            <>
+                <div className="label">Home</div>
+                <div className="h-st-row">
+                    <Icon name="home" size={24} />
+                    <span>{homeControl.status === 'unconfigured' ? 'Not connected' : 'Can’t reach the house'}</span>
+                </div>
+            </>
+        );
+    }
+
+    const { thermostat } = homeControl;
+    const inside = thermostat?.available && thermostat.current !== null ? Math.round(thermostat.current) : null;
+    const sensors = [...homeControl.sensors]
+        .sort((a, b) => Number(b.alert) - Number(a.alert))
+        .slice(0, inside === null ? 3 : 2);
 
     return (
         <>
             <div className="label">Home</div>
-            <div className="h-st-row">
-                <Icon name="bulb" size={24} />
-                <b className="num">{lightsOn}</b>
-                <span>lights on</span>
-            </div>
-            <div className={`h-st-row${secure ? '' : ' is-warn'}`}>
-                <Icon name={secure ? 'lock' : 'unlock'} size={24} />
-                <span>{security}</span>
-            </div>
-            <div className="h-st-row">
-                <Icon name="thermo" size={24} />
-                <b className="num">{homeControl.climate.current}°</b>
-                <span>inside</span>
-            </div>
+            {inside !== null && (
+                <div className="h-st-row">
+                    <Icon name="thermo" size={24} />
+                    <b className="num">{inside}°</b>
+                    <span>inside</span>
+                </div>
+            )}
+            {sensors.map((sensor) => (
+                <div key={sensor.id} className={`h-st-row${sensor.alert ? ' is-warn' : ''}`}>
+                    <Icon name={SENSOR_ICONS[sensor.kind]} size={24} />
+                    {sensor.kind === 'temperature' || sensor.kind === 'humidity' ? (
+                        <>
+                            <b className="num">{sensor.value}</b>
+                            <span>{sensor.name}</span>
+                        </>
+                    ) : (
+                        <span>
+                            {sensor.name} {sensor.value.toLowerCase()}
+                        </span>
+                    )}
+                </div>
+            ))}
         </>
     );
 }
