@@ -136,6 +136,8 @@ async function startServer(now: string): Promise<{ process: ChildProcess; url: s
             IMMICH_API_KEY: '',
             WEATHER_LATITUDE: '',
             WEATHER_LONGITUDE: '',
+            CLAUDE_PLAN: 'Pro',
+            MUSE_PLAN: 'Power',
         },
         stdio: ['ignore', 'pipe', 'pipe'],
     });

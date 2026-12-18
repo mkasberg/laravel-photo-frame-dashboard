@@ -65,42 +65,6 @@ async fn on_this_day_photos_fall_back_to_february_28_on_a_leap_day(app: Applicat
 }
 
 #[laravel::test]
-async fn agent_usage_resets_relative_to_now(app: Application) {
-    app.travel_to("2026-06-10T18:00:00Z".parse::<Timestamp>().unwrap());
-
-    app.get("/")
-        .await
-        .assert_inertia()
-        .has_count("agents", 5)
-        .scope("agents.0", |claude| {
-            claude
-                .equals("id", "claude")
-                .equals("plan", "Max 20×")
-                .equals("status", "ok")
-                .equals("incident", json!(null))
-                .equals("tokensToday", 3.1)
-                .equals("costToday", 21.4)
-                .has_count("week", 7)
-                .scope("meters.0", |meter| {
-                    meter
-                        .equals("label", "Session")
-                        .equals("windowMinutes", 300)
-                        .equals("usedPercent", 62)
-                        .equals("resetsAt", "2026-06-10T20:14:00Z")
-                        .equals("detail", json!(null))
-                })
-                .etc()
-        })
-        .scope("agents.4", |copilot| {
-            copilot
-                .equals("status", "degraded")
-                .equals("incident", "Elevated errors on coding agent")
-                .equals("meters.0.detail", "1,124 of 1,500")
-                .etc()
-        });
-}
-
-#[laravel::test]
 async fn partial_reloads_only_compute_the_props_they_ask_for(app: Application) {
     let page = app.get("/").await.assert_inertia();
 

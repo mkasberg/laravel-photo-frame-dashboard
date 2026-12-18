@@ -103,12 +103,14 @@ export type Agent = {
     plan: string;
     color: string;
     rgb: string;
-    status: 'ok' | 'degraded';
-    incident: string | null;
-    meters: { label: string; windowMinutes: number; usedPercent: number; resetsAt: string; detail: string | null }[];
-    tokensToday: number;
-    costToday: number;
-    week: number[];
+    /** `resetsAt` is null while the window hasn't started. */
+    meters: { label: string; windowMinutes: number; usedPercent: number; resetsAt: string | null }[];
+    /** Where this week's usage went, largest first. */
+    breakdown: { label: string; percent: number }[];
+    checkedAt: string | null;
+    stale: boolean;
+    problem: string | null;
+    note: string | null;
 };
 
 export type DashboardProps = {

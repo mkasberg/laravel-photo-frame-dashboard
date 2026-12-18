@@ -16,6 +16,9 @@ services:
             # Optional: set your own key (`docker compose run --rm home-hq home-hq key:generate --show`).
             # Without one, a key is generated on first start and kept in the volume.
             # APP_KEY: base64:...
+            # Optional: real Claude usage and a Muse card on the Agents screen (see .env.example).
+            # CLAUDE_OAUTH_REFRESH_TOKEN: ...
+            # MUSE_PLAN: Power
         volumes:
             - storage:/app/storage
             # Your household and calendars: copy household.example.toml to household.toml first.

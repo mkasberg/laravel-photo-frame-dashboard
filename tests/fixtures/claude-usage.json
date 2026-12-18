@@ -1,0 +1,34 @@
+{
+    "five_hour": { "utilization": 62.0, "utilization_precise": 61.6, "resets_at": "2026-06-10T21:32:00+00:00" },
+    "seven_day": { "utilization": 41.0, "utilization_precise": 40.8, "resets_at": "2026-06-14T01:18:00+00:00" },
+    "seven_day_opus": null,
+    "seven_day_sonnet": null,
+    "extra_usage": { "is_enabled": false },
+    "limits": [
+        {
+            "kind": "session",
+            "group": "session",
+            "percent": 62,
+            "severity": "normal",
+            "resets_at": "2026-06-10T21:32:00+00:00",
+            "is_active": true,
+            "percent_precise": 61.6
+        },
+        {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 41,
+            "severity": "normal",
+            "resets_at": "2026-06-14T01:18:00+00:00",
+            "is_active": false,
+            "percent_precise": 40.8
+        }
+    ],
+    "seven_day_breakdown": {
+        "rows": [
+            { "key": "chat", "display_name": "Chats", "percent": 9, "percent_of_limit": 4 },
+            { "key": "claude_code", "display_name": "Claude Code", "percent": 91, "percent_of_limit": 37 },
+            { "key": "cowork", "display_name": "Cowork", "percent": 0, "percent_of_limit": 0 }
+        ]
+    }
+}

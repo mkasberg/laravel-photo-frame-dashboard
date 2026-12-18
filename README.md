@@ -60,6 +60,12 @@ mount it at `/app/household.toml` (see `compose.yaml`).
 `compose.yaml`'s `environment`) and the server fetches the forecast from [Open-Meteo](https://open-meteo.com)
 (free, no key) at most every 15 minutes, in °F and mph. Without them it shows sample weather.
 
+**Claude usage** is real too: set `CLAUDE_OAUTH_REFRESH_TOKEN` from a sign-in made just for the
+dashboard (steps in `.env.example`) and the Agents screen shows your subscription's session and weekly
+limits, checked at most every 5 minutes. It uses the undocumented endpoint behind claude.ai's usage
+page, so it may break without notice. Without it, the screen shows sample usage. Set `MUSE_PLAN` for a
+Muse card; Meta shares no Muse usage outside its app, so the card says where to look.
+
 ## Run it on your homelab
 
 It's one Docker image, built from source, that listens on port 8000. Its only state is the `/app/storage`
@@ -81,7 +87,7 @@ URL, e.g. `build: https://github.com/<you>/<your-fork>.git#main`.
 **`npm run deploy`** pushes your committed code to a Docker host over SSH (yours must be in its
 `docker` group), builds the image there, and runs it as a Dockge stack (`/opt/stacks/home-hq`). Put
 `DEPLOY_HOST=user@<host>` (and optionally `DEPLOY_PORT`, default 8000) in your `.env`, which git ignores.
-It passes your `WEATHER_*` and `IMMICH_*` settings on to the stack, and copies your `household.toml`.
+It passes your `WEATHER_*`, `IMMICH_*`, `CLAUDE_*` and `MUSE_PLAN` settings on to the stack, and copies your `household.toml`.
 
 **Dokku** builds the `Dockerfile` on `git push`:
 

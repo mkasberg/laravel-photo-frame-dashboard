@@ -1,6 +1,9 @@
 import { expect, test, type Dashboard } from './fixtures';
 
-const card = (dashboard: Dashboard, name: string) => dashboard.page.locator('.ag-card:not(.ag-sum)', { hasText: name });
+// The test servers read Claude's usage from the stand-in in global-setup.ts, which serves
+// tests/fixtures/claude-usage.json, and show Muse because MUSE_PLAN is set.
+
+const card = (dashboard: Dashboard, name: string) => dashboard.page.locator('.ag-card', { hasText: name });
 
 /** Lets minutes pass with someone touching the screen now and then, so it doesn't drift back to Today. */
 async function advanceAwake(dashboard: Dashboard, minutes: number) {
@@ -11,72 +14,66 @@ async function advanceAwake(dashboard: Dashboard, minutes: number) {
         }
     }
 }
-const meter = (dashboard: Dashboard, agent: string, label: string) =>
-    card(dashboard, agent).locator('.ag-meter', { hasText: label });
+const meter = (dashboard: Dashboard, label: string) =>
+    card(dashboard, 'Claude').locator('.ag-meter', { hasText: label });
 
 test.beforeEach(async ({ dashboard }) => {
     await dashboard.open('agents');
 });
 
-test('shows a card for each agent with its plan and status', async ({ dashboard }) => {
-    await expect(dashboard.view.locator('.ag-card:not(.ag-sum)')).toHaveCount(5);
-    await expect(card(dashboard, 'Claude').locator('.ag-plan')).toHaveText('Max 20×');
-    await expect(card(dashboard, 'Claude').locator('.ag-status')).toHaveText('Operational');
-    await expect(card(dashboard, 'Copilot').locator('.ag-status')).toHaveText('Degraded');
-    await expect(card(dashboard, 'Copilot').locator('.ag-incident')).toHaveText('Elevated errors on coding agent');
-});
-
-test('meters show the percent used and when they reset', async ({ dashboard }) => {
-    await expect(meter(dashboard, 'Claude', 'Session').locator('.ag-pct')).toHaveText('62%');
-    await expect(meter(dashboard, 'Claude', 'Session')).toContainText('Resets in 2h 14m');
-    await expect(meter(dashboard, 'Claude', 'Weekly').locator('.ag-pct')).toHaveText('41%');
-    await expect(meter(dashboard, 'Claude', 'Weekly')).toContainText('Resets in 3d 6h');
-    await expect(meter(dashboard, 'Cursor', 'Included usage')).toContainText('$45.60 of $60 · Resets in 12d');
-});
-
-test('says whether each meter is ahead of or behind an even pace', async ({ dashboard }) => {
-    await expect(meter(dashboard, 'Claude', 'Session').locator('.ag-pace')).toHaveText(/^\d+% over pace$/);
-    await expect(meter(dashboard, 'Gemini', 'Requests').locator('.ag-pace')).toContainText('under pace');
-});
-
-test('warns when a meter is nearly used up', async ({ dashboard }) => {
-    await expect(card(dashboard, 'Codex').locator('.ag-incident--hot')).toHaveText('Near the session limit');
-    await expect(meter(dashboard, 'Codex', 'Session')).toHaveClass(/is-hot/);
+test('shows a card for Claude and for Muse with their plans', async ({ dashboard }) => {
+    await expect(dashboard.view.locator('.ag-card')).toHaveCount(2);
+    await expect(card(dashboard, 'Claude').locator('.ag-plan')).toHaveText('Pro');
+    await expect(card(dashboard, 'Muse').locator('.ag-plan')).toHaveText('Power');
     await expect(card(dashboard, 'Claude').locator('.ag-incident')).toHaveCount(0);
 });
 
-test('summarises the week across all agents', async ({ dashboard }) => {
-    const summary = dashboard.page.locator('.ag-sum');
+test('Claude shows its session and weekly limits and when they reset', async ({ dashboard }) => {
+    await expect(card(dashboard, 'Claude').locator('.ag-meter')).toHaveCount(2);
+    await expect(meter(dashboard, 'Session').locator('.ag-pct')).toHaveText('62%');
+    await expect(meter(dashboard, 'Session')).toContainText('Resets in 2h 14m');
+    await expect(meter(dashboard, 'Weekly · all models').locator('.ag-pct')).toHaveText('41%');
+    await expect(meter(dashboard, 'Weekly · all models')).toContainText('Resets in 3d 6h');
+});
 
-    await expect(summary).toContainText('All agents');
-    await expect(summary.locator('.ag-col')).toHaveCount(7);
-    await expect(summary.locator('.ag-col.is-today')).toContainText('Today');
-    await expect(summary.locator('.ag-legend span')).toHaveCount(5);
+test('says whether each meter is ahead of or behind an even pace', async ({ dashboard }) => {
+    await expect(meter(dashboard, 'Session').locator('.ag-pace')).toHaveText('7% over pace');
+    await expect(meter(dashboard, 'Weekly').locator('.ag-pace')).toHaveText('13% under pace');
+});
+
+test("splits the week's usage by surface, leaving out the unused ones", async ({ dashboard }) => {
+    const legend = card(dashboard, 'Claude').locator('.ag-split-legend span');
+
+    await expect(legend).toHaveText(['Claude Code 91%', 'Chats 9%']);
+    await expect(card(dashboard, 'Claude').locator('.ag-split-bar i')).toHaveCount(2);
+});
+
+test('Muse says where to find its usage instead of showing meters', async ({ dashboard }) => {
+    await expect(card(dashboard, 'Muse').locator('.ag-meter')).toHaveCount(0);
+    await expect(card(dashboard, 'Muse').locator('.ag-note')).toHaveText(
+        'Meta shows Muse usage only in the Muse app, under Settings → Usage.',
+    );
 });
 
 test('reset countdowns tick down as time passes', async ({ dashboard }) => {
     await advanceAwake(dashboard, 10);
 
-    await expect(meter(dashboard, 'Claude', 'Session')).toContainText('Resets in 2h 4m');
-    await expect(meter(dashboard, 'Codex', 'Session')).toContainText('Resets in 28m');
+    await expect(meter(dashboard, 'Session')).toContainText('Resets in 2h 4m');
+    await expect(meter(dashboard, 'Weekly')).toContainText('Resets in 3d 5h');
 });
 
-test('the updated label ticks with the minutes', async ({ dashboard }) => {
+test('says how long ago the usage was checked', async ({ dashboard }) => {
     const label = dashboard.view.locator('.ag-sync .label');
-    await expect(label).toHaveText('Updated just now');
+    await expect(label).toHaveText('Checked just now');
 
     await advanceAwake(dashboard, 5);
-    await expect(label).toHaveText('Updated 5 min ago');
+    await expect(label).toHaveText('Checked 5 min ago');
 });
 
-test('refresh asks the server for just the agents and resets the label', async ({ dashboard, page }) => {
-    const label = dashboard.view.locator('.ag-sync .label');
-    await advanceAwake(dashboard, 5);
-    await expect(label).toHaveText('Updated 5 min ago');
-
+test('refresh asks the server for just the agents', async ({ dashboard, page }) => {
     const request = page.waitForRequest((candidate) => candidate.headers()['x-inertia-partial-data'] !== undefined);
     await dashboard.view.getByRole('button', { name: 'Refresh' }).tap();
 
     expect((await request).headers()['x-inertia-partial-data']).toBe('agents');
-    await expect(label).toHaveText('Updated just now');
+    await expect(meter(dashboard, 'Session').locator('.ag-pct')).toHaveText('62%');
 });
