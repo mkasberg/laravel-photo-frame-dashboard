@@ -20,6 +20,8 @@ cd "$(dirname "$0")/.."
 
 if [ -f .env ]; then
     while IFS='=' read -r key value; do
+        # A value with an apostrophe, like a "Kids' room" name, must be double-quoted for the app's .env reader.
+        if [[ $value == \"*\" ]]; then value=${value:1:-1}; fi
         [ -z "${!key:-}" ] && export "$key=$value"
     done < <(grep -E '^(DEPLOY|WEATHER|IMMICH|HOME_ASSISTANT|CLAUDE|MUSE)_[A-Z_]+=' .env)
 fi
