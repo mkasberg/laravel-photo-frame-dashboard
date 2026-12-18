@@ -10,6 +10,8 @@
     display: none;
     color: #fff;
     cursor: pointer;
+    /* Horizontal swipes step through photos; left to the browser, they would end in pointercancel. */
+    touch-action: none;
 }
 .stage[data-mode='ambient'] .ambient {
     display: block;

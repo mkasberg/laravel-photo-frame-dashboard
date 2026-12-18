@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState, type PointerEvent } from 'react';
 
 import { now, onMinute, useMinute, ViewActive } from '@/lib/clock';
 import { month, time, weekday } from '@/lib/format';
@@ -10,25 +10,57 @@ import type { Forecast, Photo } from '@/types/dashboard';
 
 import Avatar from './Avatar';
 import Icon from './Icon';
-import Slideshow from './Slideshow';
+import Slideshow, { type SlideshowHandle } from './Slideshow';
 
 type Props = { active: boolean; photos: Photo[]; events: ScheduledEvent[]; weather: Forecast };
 
-/** The idle photo frame. A tap wakes the dashboard on Today. */
+/** The idle photo frame. A swipe steps through the photos; a tap wakes the dashboard on Today. */
 export default memo(function Ambient({ active, photos, events, weather }: Props) {
     const shift = usePixelShift(active);
+    const show = useRef<SlideshowHandle>(null);
+    const swipeStart = useRef<{ x: number; y: number; at: number } | null>(null);
+    const swiped = useRef(false);
+
+    function onPointerDown(event: PointerEvent) {
+        swipeStart.current = { x: event.clientX, y: event.clientY, at: Date.now() };
+        swiped.current = false;
+    }
+
+    function onPointerUp(event: PointerEvent) {
+        const start = swipeStart.current;
+        swipeStart.current = null;
+        if (!start) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        if (Math.abs(dx) > 90 && Math.abs(dy) < 60 && Date.now() - start.at < 700) {
+            swiped.current = true;
+            if (dx < 0) show.current?.next();
+            else show.current?.previous();
+        }
+    }
 
     return (
         <div
             className="ambient"
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
             onClick={() => {
+                // A mouse drag still ends in a click.
+                if (swiped.current) return;
                 setMode('day');
                 go('home');
             }}
         >
             <ViewActive.Provider value={active}>
                 <div className="amb-stage">
-                    <Slideshow photos={photos} layout="single" captions="corner" interval={14000} playing={active} />
+                    <Slideshow
+                        ref={show}
+                        photos={photos}
+                        layout="single"
+                        captions="corner"
+                        interval={14000}
+                        playing={active}
+                    />
                 </div>
                 <div className="amb-info" style={shift}>
                     {active && <AmbientInfo events={events} weather={weather} />}

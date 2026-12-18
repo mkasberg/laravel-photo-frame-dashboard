@@ -1,4 +1,21 @@
+import type { Page } from '@playwright/test';
+
 import { expect, test } from './fixtures';
+
+/** A real finger swipe across the middle of the screen, from x `from` to x `to`. */
+async function swipe(page: Page, from: number, to: number): Promise<void> {
+    const touch = await page.context().newCDPSession(page);
+    const point = (x: number) => [{ x, y: 400 }];
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(from) });
+    for (let step = 1; step <= 5; step++) {
+        await touch.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: point(from + ((to - from) * step) / 5),
+        });
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await touch.detach();
+}
 
 test('opens on Today at the pinned time', async ({ dashboard, page }) => {
     await dashboard.open();
@@ -83,6 +100,24 @@ test.describe('when nobody touches it', () => {
 
         await page.locator('.ambient').click();
         await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'day');
+    });
+
+    test('swiping the photo frame steps through photos without waking it', async ({ dashboard, page }) => {
+        await dashboard.open();
+        await dashboard.advance(121_000);
+        await dashboard.advance(2_600);
+        const photo = page.locator('.ambient .slide.is-in img:not(.blurfill)').first();
+        const first = await photo.getAttribute('src');
+
+        await swipe(page, 900, 300);
+        await dashboard.advance(2_600);
+        await expect(photo).not.toHaveAttribute('src', first!);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+
+        await swipe(page, 300, 900);
+        await dashboard.advance(2_600);
+        await expect(photo).toHaveAttribute('src', first!);
+        await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
     });
 
     test('the photo frame shows portraits as polaroids, dated on the polaroid', async ({ dashboard, page }) => {
