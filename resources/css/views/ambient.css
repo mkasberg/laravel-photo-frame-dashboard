@@ -40,14 +40,22 @@
     align-items: flex-end;
 }
 .amb-time {
-    font-size: 230px;
+    font-size: 138px;
     line-height: 0.78;
     letter-spacing: -0.04em;
 }
+.amb-now {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.8;
+    margin-bottom: 12px;
+}
 .amb-date {
     font-family: var(--serif);
-    font-size: 38px;
-    margin-top: 16px;
+    font-size: 32px;
+    margin-top: 12px;
 }
 .amb-right {
     display: flex;

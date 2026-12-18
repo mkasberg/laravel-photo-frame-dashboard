@@ -28,7 +28,7 @@ export default memo(function Ambient({ active, photos, events, weather }: Props)
         >
             <ViewActive.Provider value={active}>
                 <div className="amb-stage">
-                    <Slideshow photos={photos} layout="cover" captions={false} interval={14000} playing={active} />
+                    <Slideshow photos={photos} layout="cover" captions="corner" interval={14000} playing={active} />
                 </div>
                 <div className="amb-scrim" />
                 <div className="amb-info" style={shift}>
@@ -49,6 +49,7 @@ function AmbientInfo({ events, weather }: { events: ScheduledEvent[]; weather: F
     return (
         <>
             <div className="amb-clock">
+                <div className="amb-now">Now</div>
                 <div className="amb-time num">{time(current, false)}</div>
                 <div className="amb-date">
                     {weekday(current)}, {month(current)} {current.getDate()}

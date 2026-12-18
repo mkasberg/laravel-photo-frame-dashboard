@@ -262,7 +262,7 @@ const PhotoTile = memo(function PhotoTile({ photos }: { photos: Photo[] }) {
                 <Slideshow
                     photos={photos}
                     layout="cover"
-                    captions={false}
+                    captions="none"
                     interval={12000}
                     playing={active}
                     onChange={setSlide}

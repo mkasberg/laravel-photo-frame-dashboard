@@ -12,13 +12,18 @@ import {
 import { photoMeta, SlidePicker, type LayoutChoice, type Slide } from '@/lib/slides';
 import type { Photo } from '@/types/dashboard';
 
-export type SlideshowHandle = { next(): void; previous(): void; current(): Slide | null };
+export type SlideshowHandle = {
+    next(): void;
+    previous(): void;
+    current(): Slide | null;
+};
 
 type Props = {
     photos: Photo[];
     layout?: LayoutChoice;
     interval: number;
-    captions?: boolean;
+    /** Where each slide shows its photo's date: along the bottom, or small in the top-right corner. */
+    captions?: 'bottom' | 'corner' | 'none';
     playing: boolean;
     onChange?: (slide: Slide) => void;
 };
@@ -26,7 +31,7 @@ type Props = {
 /** A crossfading photo slideshow: the next slide stays hidden until its photo has loaded. */
 export default memo(
     forwardRef<SlideshowHandle, Props>(function Slideshow(
-        { photos, layout = 'auto', interval, captions = true, playing, onChange },
+        { photos, layout = 'auto', interval, captions = 'bottom', playing, onChange },
         ref,
     ) {
         const picker = useRef(new SlidePicker(photos));
@@ -102,7 +107,7 @@ const SlideView = memo(function SlideView({
 }: {
     slide: Slide;
     ready: boolean;
-    captions: boolean;
+    captions: 'bottom' | 'corner' | 'none';
     onReady: (key: number) => void;
 }) {
     useEffect(() => {
@@ -154,7 +159,7 @@ const SlideView = memo(function SlideView({
                         />
                     </div>
                 ))}
-                {captions && <Caption photos={slide.photos} size="m" />}
+                {captions !== 'none' && <Caption photos={slide.photos} size={captions === 'corner' ? 'corner' : 'm'} />}
             </div>
         );
     }
@@ -164,7 +169,7 @@ const SlideView = memo(function SlideView({
             <div className={className} style={style}>
                 <Picture className="blurfill" src={first.thumbnailUrl} />
                 <Picture className="fitimg" src={first.url} onLoad={loaded} />
-                {captions && <Caption photos={slide.photos} />}
+                {captions !== 'none' && <Caption photos={slide.photos} size={captions === 'corner' ? 'corner' : 'l'} />}
             </div>
         );
     }
@@ -172,7 +177,7 @@ const SlideView = memo(function SlideView({
     return (
         <div className={className} style={style}>
             <KenBurns photo={first} drift={slide.drift[0]} onLoad={loaded} />
-            {captions && <Caption photos={slide.photos} />}
+            {captions !== 'none' && <Caption photos={slide.photos} size={captions === 'corner' ? 'corner' : 'l'} />}
         </div>
     );
 });
@@ -198,7 +203,7 @@ function KenBurns({
     );
 }
 
-function Caption({ photos, size = 'l' }: { photos: Photo[]; size?: 'l' | 'm' }) {
+function Caption({ photos, size = 'l' }: { photos: Photo[]; size?: 'l' | 'm' | 'corner' }) {
     const meta = photoMeta(photos[0]);
 
     return (

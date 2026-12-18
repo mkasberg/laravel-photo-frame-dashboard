@@ -74,7 +74,12 @@ test.describe('when nobody touches it', () => {
 
         await dashboard.advance(121_000);
         await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'ambient');
+        await expect(page.locator('.amb-now')).toHaveText('Now');
         await expect(page.locator('.amb-time')).toHaveText('3:20');
+        await dashboard.advance(2_600);
+        const caption = page.locator('.ambient .slide.is-in .cap--corner');
+        await expect(caption.locator('.cap-kicker')).toContainText(/ago|Today|Yesterday/);
+        await expect(caption.locator('.cap-date')).toHaveText(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
 
         await page.locator('.ambient').click();
         await expect(page.locator('.stage')).toHaveAttribute('data-mode', 'day');
