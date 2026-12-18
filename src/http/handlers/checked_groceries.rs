@@ -1,9 +1,12 @@
 use laravel::prelude::*;
+use laravel::validation::invalid;
 
-use crate::dashboard::groceries::Groceries;
+use crate::dashboard::groceries;
 
-pub async fn destroy(groceries: Inject<Groceries>) -> laravel::Result<Redirect> {
-    groceries.clear_checked().await?;
+pub async fn destroy() -> laravel::Result<Redirect> {
+    if let Err(refusal) = groceries::clear_checked().await? {
+        invalid!(refusal.field() => refusal.to_string());
+    }
 
     Ok(Redirect::back())
 }

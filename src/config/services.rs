@@ -53,7 +53,8 @@ pub struct Muse {
     pub plan: Option<String>,
 }
 
-/// The Home Assistant the Home screen shows and controls. Without a URL and token, it says so.
+/// The Home Assistant the Home screen shows and controls, and whose to-do lists the Shopping screen keeps.
+/// Without a URL and token, both say so.
 #[derive(Debug, Clone, Section)]
 pub struct HomeAssistant {
     #[env("HOME_ASSISTANT_URL")]
@@ -71,4 +72,9 @@ pub struct HomeAssistant {
     /// `binary_sensor.garage_door=Garage,sensor.bedroom_temperature`.
     #[env("HOME_ASSISTANT_SENSORS", separator = ",")]
     pub sensors: Vec<String>,
+
+    /// The `todo` entities to keep the shopping list in, one per store, each optionally named, like
+    /// `todo.shopping_list=Groceries,todo.costco`. Defaults to HA's built-in `todo.shopping_list`.
+    #[env("HOME_ASSISTANT_SHOPPING_LISTS", separator = ",")]
+    pub shopping_lists: Vec<String>,
 }

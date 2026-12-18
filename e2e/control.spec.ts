@@ -124,7 +124,7 @@ test('says so calmly when Home Assistant is down', async ({ dashboard, homeAssis
     await homeAssistant.stop();
     await dashboard.open('control');
 
-    await expect(dashboard.view.locator('.hc-note')).toContainText('Can’t reach Home Assistant');
+    await expect(dashboard.view.locator('.note')).toContainText('Can’t reach Home Assistant');
     await expect(dashboard.view.locator('.hc-climate')).toHaveCount(0);
 
     await dashboard.go('Today');
@@ -137,7 +137,7 @@ test.describe('without Home Assistant', () => {
     test('says how to connect it', async ({ dashboard }) => {
         await dashboard.open('control');
 
-        await expect(dashboard.view.locator('.hc-note')).toContainText('Home Assistant isn’t connected');
-        await expect(dashboard.view.locator('.hc-note')).toContainText('HOME_ASSISTANT_TOKEN');
+        await expect(dashboard.view.locator('.note')).toContainText('Home Assistant isn’t connected');
+        await expect(dashboard.view.locator('.note')).toContainText('HOME_ASSISTANT_TOKEN');
     });
 });

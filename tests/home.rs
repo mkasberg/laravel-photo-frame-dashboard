@@ -132,13 +132,20 @@ async fn entities_that_are_unavailable_or_missing_say_so(app: Application) {
 async fn states_are_fetched_at_most_every_five_seconds(app: Application) {
     let http = client::fake().with(STATES, serve(states()));
 
+    let home_reads = || {
+        http.sent()
+            .iter()
+            .filter(|request| !request.url().contains("todo"))
+            .count()
+    };
+
     app.get("/").await.assert_ok();
     app.get("/").await.assert_ok();
-    http.assert_sent_count(3);
+    assert_eq!(home_reads(), 3);
 
     app.travel(6.seconds());
     app.get("/").await.assert_ok();
-    http.assert_sent_count(6);
+    assert_eq!(home_reads(), 6);
 }
 
 #[laravel::test(app = with_home_assistant)]

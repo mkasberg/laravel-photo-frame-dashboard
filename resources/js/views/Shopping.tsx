@@ -1,28 +1,53 @@
 import { memo, useEffect, useRef, useState } from 'react';
 
 import Icon from '@/components/Icon';
+import Note from '@/components/Note';
 import { toast } from '@/lib/shell';
 import { save } from '@/lib/visit';
 import type { DashboardProps, GroceryItem, GroceryList } from '@/types/dashboard';
 
+/** The list when Home Assistant has answered. */
+type Online = Extract<GroceryList, { status: 'online' }>;
+
 const CHECK_DELAY = 1200;
 const CLEAR_DELAY = 5000;
 
-/** Shopping: the categorized list (left) and quick-add with usuals (right). */
+/** Shopping: the list from Home Assistant's to-do lists, by aisle (left), and quick-add with usuals (right). */
 export default memo(function Shopping({ groceries }: { groceries: GroceryList }) {
+    if (groceries.status === 'unconfigured') {
+        return (
+            <Note icon="cart" title="Home Assistant isn’t connected">
+                Set <b>HOME_ASSISTANT_URL</b> and <b>HOME_ASSISTANT_TOKEN</b> on the server to keep the shopping list in
+                its to-do lists.
+            </Note>
+        );
+    }
+    if (groceries.status === 'unreachable') {
+        return (
+            <Note icon="cart" title="Can’t reach the shopping list">
+                It will be back as soon as Home Assistant answers. Checking again every minute and a half.
+            </Note>
+        );
+    }
+
+    return <List groceries={groceries} />;
+});
+
+function List({ groceries }: { groceries: Online }) {
     const [store, setStore] = useState('all');
     const [query, setQuery] = useState('');
     const [drawerOpen, setDrawerOpen] = useState(false);
-    const [checking, setChecking] = useState<Set<number>>(new Set());
+    const [checking, setChecking] = useState<Set<string>>(new Set());
     const [clearing, setClearing] = useState(false);
     const [flash, setFlash] = useState<string | null>(null);
-    const timers = useRef(new Map<number, number>());
+    const timers = useRef(new Map<string, number>());
     const clearTimer = useRef<number | null>(null);
 
     const inStore = (item: GroceryItem) => store === 'all' || item.store === store;
     const open = groceries.items.filter((item) => !item.done && inStore(item));
     const done = clearing ? [] : groceries.items.filter((item) => item.done && inStore(item));
-    const order = (groceries.categoryOrder.find((entry) => entry.store === store)?.categories ?? []).concat('Other');
+    const order = groceries.aisles.concat('Other');
+    const manyStores = groceries.stores.length > 1;
     const aisles = order
         .map((category) => ({ category, items: open.filter((item) => item.category === category) }))
         .filter((aisle) => aisle.items.length);
@@ -33,7 +58,7 @@ export default memo(function Shopping({ groceries }: { groceries: GroceryList })
         return () => clearTimeout(timer);
     }, [flash]);
 
-    function setPending(id: number, pending: boolean) {
+    function setPending(id: string, pending: boolean) {
         setChecking((previous) => {
             const next = new Set(previous);
             if (pending) next.add(id);
@@ -81,13 +106,13 @@ export default memo(function Shopping({ groceries }: { groceries: GroceryList })
     function add(rawName: string) {
         const name = rawName.trim();
         if (!name) return;
-        const existing = findItem(groceries, name, false);
-        const checkedOff = findItem(groceries, name, true);
-        const target = store === 'all' ? 'grocer' : store;
+        const target = store === 'all' ? groceries.stores[0].id : store;
+        const existing = findItem(groceries, name, false, target);
+        const checkedOff = findItem(groceries, name, true, target);
 
         save('post', '/groceries', 'groceries', {
             data: { name, store: target },
-            optimistic: (props) => ({ groceries: withAdded(props.groceries, name, target) }),
+            optimistic: changeList((list) => withAdded(list, name, target)),
         });
 
         setQuery('');
@@ -133,10 +158,8 @@ export default memo(function Shopping({ groceries }: { groceries: GroceryList })
         clearTimer.current = window.setTimeout(() => {
             clearTimer.current = null;
             save('delete', '/checked-groceries', 'groceries', {
-                optimistic: (props) => ({
-                    groceries: { ...props.groceries, items: props.groceries.items.filter((item) => !item.done) },
-                }),
-                onSuccess: () => setClearing(false),
+                optimistic: changeList((list) => ({ ...list, items: list.items.filter((item) => !item.done) })),
+                onFinish: () => setClearing(false),
             });
         }, CLEAR_DELAY);
 
@@ -164,17 +187,19 @@ export default memo(function Shopping({ groceries }: { groceries: GroceryList })
                 <div className="s-count">
                     <span className="num">{open.length}</span> to get
                 </div>
-                <div className="seg s-stores">
-                    {[{ id: 'all', name: 'All' }, ...groceries.stores].map((entry) => (
-                        <button
-                            key={entry.id}
-                            className={store === entry.id ? 'is-on' : ''}
-                            onClick={() => setStore(entry.id)}
-                        >
-                            {entry.name} <span className="num">{openCount(entry.id)}</span>
-                        </button>
-                    ))}
-                </div>
+                {manyStores && (
+                    <div className="seg s-stores">
+                        {[{ id: 'all', name: 'All' }, ...groceries.stores].map((entry) => (
+                            <button
+                                key={entry.id}
+                                className={store === entry.id ? 'is-on' : ''}
+                                onClick={() => setStore(entry.id)}
+                            >
+                                {entry.name} <span className="num">{openCount(entry.id)}</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
             </header>
 
             <div className="s-list">
@@ -189,7 +214,11 @@ export default memo(function Shopping({ groceries }: { groceries: GroceryList })
                                 <Row
                                     key={item.id}
                                     item={item}
-                                    showStore={store === 'all'}
+                                    storeName={
+                                        store === 'all' && item.store !== groceries.stores[0].id
+                                            ? groceries.stores.find((entry) => entry.id === item.store)?.name
+                                            : undefined
+                                    }
                                     checking={checking.has(item.id)}
                                     flash={flash === item.name}
                                     onCheck={check}
@@ -255,30 +284,35 @@ export default memo(function Shopping({ groceries }: { groceries: GroceryList })
             </aside>
         </div>
     );
-});
+}
 
-function update(id: number, changes: { done?: boolean; quantity?: number }) {
-    save('patch', `/groceries/${id}`, 'groceries', {
+function update(id: string, changes: { done?: boolean; quantity?: number }) {
+    save('patch', `/groceries/${encodeURIComponent(id)}`, 'groceries', {
         data: changes,
-        optimistic: (props: DashboardProps) => ({
-            groceries: {
-                ...props.groceries,
-                items: props.groceries.items.map((item) => (item.id === id ? { ...item, ...changes } : item)),
-            },
-        }),
+        optimistic: changeList((list) => ({
+            ...list,
+            items: list.items.map((item) => (item.id === id ? { ...item, ...changes } : item)),
+        })),
     });
+}
+
+/** An optimistic change to the list, when there's a list to change. */
+function changeList(change: (list: Online) => Online) {
+    return (props: DashboardProps) =>
+        props.groceries.status === 'online' ? { groceries: change(props.groceries) } : undefined;
 }
 
 const Row = memo(function Row({
     item,
-    showStore,
+    storeName,
     checking,
     flash,
     onCheck,
     onQuantity,
 }: {
     item: GroceryItem;
-    showStore: boolean;
+    /** The store to point out, when the list shows more than one. */
+    storeName?: string;
     checking: boolean;
     flash: boolean;
     onCheck: (item: GroceryItem) => void;
@@ -298,9 +332,8 @@ const Row = memo(function Row({
                 </span>
                 <span className="s-name">
                     <b>{item.name}</b>
-                    {item.note && <small>{item.note}</small>}
                 </span>
-                {showStore && item.store === 'costco' && <span className="s-store">Costco</span>}
+                {storeName && <span className="s-store">{storeName}</span>}
             </button>
             <div className="s-qty">
                 <button aria-label="Less" onClick={() => onQuantity(Math.max(1, item.quantity - 1))}>
@@ -315,15 +348,7 @@ const Row = memo(function Row({
     );
 });
 
-function Suggestions({
-    groceries,
-    query,
-    onAdd,
-}: {
-    groceries: GroceryList;
-    query: string;
-    onAdd: (name: string) => void;
-}) {
+function Suggestions({ groceries, query, onAdd }: { groceries: Online; query: string; onAdd: (name: string) => void }) {
     const typed = query.trim();
     const needle = typed.toLowerCase();
     const starts = groceries.catalog.filter((entry) => entry.name.toLowerCase().startsWith(needle));
@@ -357,7 +382,7 @@ function Suggestions({
     );
 }
 
-function Usuals({ groceries, onAdd }: { groceries: GroceryList; onAdd: (name: string) => void }) {
+function Usuals({ groceries, onAdd }: { groceries: Online; onAdd: (name: string) => void }) {
     return (
         <>
             <div className="label">Usuals · tap to add</div>
@@ -385,12 +410,16 @@ function Usuals({ groceries, onAdd }: { groceries: GroceryList; onAdd: (name: st
     );
 }
 
-function findItem(groceries: GroceryList, name: string, done: boolean): GroceryItem | undefined {
-    return groceries.items.find((item) => item.done === done && item.name.toLowerCase() === name.toLowerCase());
+/** The item called `name`, on the `store` list or any. */
+function findItem(groceries: Online, name: string, done: boolean, store?: string): GroceryItem | undefined {
+    return groceries.items.find(
+        (item) =>
+            item.done === done && (!store || item.store === store) && item.name.toLowerCase() === name.toLowerCase(),
+    );
 }
 
 /** What the server will file a new item under; mirrors `categorize` in src/dashboard/groceries.rs. */
-function categorize(groceries: GroceryList, name: string): string {
+function categorize(groceries: Online, name: string): string {
     const needle = name.trim().toLowerCase();
     const words = needle.split(/\s+/).filter((word) => word.length > 3);
     const entries = groceries.catalog.map((entry) => ({ name: entry.name.toLowerCase(), category: entry.category }));
@@ -402,15 +431,15 @@ function categorize(groceries: GroceryList, name: string): string {
     return hit?.category ?? 'Other';
 }
 
-function displayName(groceries: GroceryList, name: string): string {
+function displayName(groceries: Online, name: string): string {
     const entry = groceries.catalog.find((candidate) => candidate.name.toLowerCase() === name.toLowerCase());
     return entry?.name ?? name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** The list as it will be once the server adds `name`, for showing the change before it confirms. */
-function withAdded(groceries: GroceryList, name: string, store: string): GroceryList {
-    const existing = findItem(groceries, name, false);
-    const checkedOff = findItem(groceries, name, true);
+function withAdded(groceries: Online, name: string, store: string): Online {
+    const existing = findItem(groceries, name, false, store);
+    const checkedOff = findItem(groceries, name, true, store);
     let items: GroceryItem[];
 
     if (existing) {
@@ -419,13 +448,12 @@ function withAdded(groceries: GroceryList, name: string, store: string): Grocery
         items = groceries.items.map((item) => (item === checkedOff ? { ...item, done: false, quantity: 1 } : item));
     } else {
         const added: GroceryItem = {
-            id: -Date.now(),
+            id: `pending-${Date.now()}`,
             name: displayName(groceries, name),
             category: categorize(groceries, name),
             quantity: 1,
             store,
             done: false,
-            note: null,
         };
         items = groceries.items.concat(added);
     }

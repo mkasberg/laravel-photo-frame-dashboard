@@ -822,3 +822,29 @@ button.card:active,
     font-size: 34px;
     color: var(--ink-2);
 }
+
+/* a screen whose data isn't there */
+.note {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    text-align: center;
+    color: var(--mute);
+}
+.note h2 {
+    font-size: 48px;
+    line-height: 1.05;
+    color: var(--ink-2);
+}
+.note p {
+    max-width: 560px;
+    font-size: 20px;
+    line-height: 1.4;
+}
+.note b {
+    font-weight: 700;
+    color: var(--ink-2);
+}

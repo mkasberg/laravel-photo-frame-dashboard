@@ -88,7 +88,10 @@ impl HomeAssistant {
             .await?
             .json()?;
 
-        Ok(reply["service_response"].take())
+        reply
+            .get_mut("service_response")
+            .map(Value::take)
+            .ok_or_else(|| laravel::Error::msg(format!("{domain}.{service} sent no response")))
     }
 
     fn service(&self, domain: &str, service: &str) -> PendingRequest {

@@ -1,6 +1,7 @@
-import { memo, type ReactNode } from 'react';
+import { memo } from 'react';
 
 import Icon from '@/components/Icon';
+import Note from '@/components/Note';
 import { SENSOR_ICONS } from '@/lib/home';
 import { save } from '@/lib/visit';
 import type { HomeControl, Sensor, Thermostat } from '@/types/dashboard';
@@ -32,7 +33,7 @@ const ACTION_NAMES: Record<string, string> = {
 export default memo(function Control({ homeControl }: { homeControl: HomeControl }) {
     if (homeControl.status === 'unconfigured') {
         return (
-            <Note title="Home Assistant isn’t connected">
+            <Note icon="home" title="Home Assistant isn’t connected">
                 Set <b>HOME_ASSISTANT_URL</b> and <b>HOME_ASSISTANT_TOKEN</b> on the server to show the thermostat and
                 sensors here.
             </Note>
@@ -40,7 +41,7 @@ export default memo(function Control({ homeControl }: { homeControl: HomeControl
     }
     if (homeControl.status === 'unreachable') {
         return (
-            <Note title="Can’t reach Home Assistant">
+            <Note icon="home" title="Can’t reach Home Assistant">
                 The thermostat and sensors will be back as soon as it answers. Checking again every minute and a half.
             </Note>
         );
@@ -49,7 +50,7 @@ export default memo(function Control({ homeControl }: { homeControl: HomeControl
     const { thermostat, sensors } = homeControl;
     if (!thermostat && !sensors.length) {
         return (
-            <Note title="Nothing to show yet">
+            <Note icon="home" title="Nothing to show yet">
                 Choose the entities with <b>HOME_ASSISTANT_THERMOSTAT</b> and <b>HOME_ASSISTANT_SENSORS</b>.
             </Note>
         );
@@ -75,16 +76,6 @@ export default memo(function Control({ homeControl }: { homeControl: HomeControl
         </div>
     );
 });
-
-function Note({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <div className="hc-note">
-            <Icon name="home" size={56} />
-            <h2 className="serif">{title}</h2>
-            <p>{children}</p>
-        </div>
-    );
-}
 
 function SensorTile({ sensor }: { sensor: Sensor }) {
     return (

@@ -43,7 +43,7 @@ The fun part is replacing the rest with your own life.
 1. **Fork** this repo on GitHub and clone your fork.
 2. **Hand it to your agent.** `AGENTS.md` tells coding agents how the app is laid out, the frame's
    browser limits, and how to check their work. Ask for things like:
-   - "Keep the grocery list in the database instead of memory."
+   - "Keep a separate shopping list for the hardware store."
    - "Add our Home Assistant lights to the Home screen."
    - "Let us add events from the frame, through the Google Calendar API."
 3. **Let the tests keep it honest.** `cargo test` and `npm run test:e2e` drive the real server and
@@ -71,6 +71,12 @@ Set `HOME_ASSISTANT_URL`, `HOME_ASSISTANT_TOKEN` (a long-lived access token from
 profile), `HOME_ASSISTANT_THERMOSTAT` (a `climate` entity) and `HOME_ASSISTANT_SENSORS` (entities to show
 the state of, comma-separated, each optionally `entity_id=Name`); see `.env.example`. The server talks to
 Home Assistant, so the token never reaches the frame. Without it, the screen says it isn't connected.
+
+**The shopping list** lives in Home Assistant's to-do lists too, so it's the same list as in its app.
+`HOME_ASSISTANT_SHOPPING_LISTS` names the `todo` entities, one per store (comma-separated, each
+optionally `entity_id=Name`); it defaults to the built-in Shopping List, `todo.shopping_list`. Aisles are
+worked out from each item's name, and a quantity is written into it, like `Eggs ×2` (`Eggs x2` typed in
+the app counts too). Items added in the app show up within the page's 90-second refresh.
 
 ## Run it on your homelab
 

@@ -1,52 +1,61 @@
-//! The shared shopping list.
+//! The shared shopping list, kept in Home Assistant's to-do lists so it's the same list as in its app.
 //!
-//! Sample data lives in memory and resets when the server restarts. To keep the list in the database,
-//! replace `Groceries`' fields and method bodies with model queries; the signatures can stay.
+//! Each list in `HOME_ASSISTANT_SHOPPING_LISTS` is one store. A to-do item is only a name and whether
+//! it's done, so the aisle is worked out from the name, and the quantity is written into it (see
+//! [`Summary`]). Without Home Assistant, or while it can't be reached, the screen says so rather than
+//! showing anything made up.
 
-use std::sync::Mutex;
+use laravel::cache;
+use laravel::prelude::*;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
-use laravel::container::singleton;
-use serde::Serialize;
+use super::home_assistant::HomeAssistant;
+use crate::config::services;
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GroceryList {
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum GroceryList {
+    /// `HOME_ASSISTANT_URL` or `HOME_ASSISTANT_TOKEN` isn't set.
+    Unconfigured,
+    Unreachable,
+    Online(ShoppingList),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ShoppingList {
     pub stores: Vec<Store>,
-    /// Aisle order per store id, plus `all` for the combined list.
-    pub category_order: Vec<CategoryOrder>,
+    /// The order to walk the aisles in.
+    pub aisles: Vec<String>,
     pub items: Vec<GroceryItem>,
     pub catalog: Vec<CatalogEntry>,
     pub usuals: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+/// One of Home Assistant's to-do lists.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Store {
+    /// The `todo` entity, like `todo.shopping_list`.
     pub id: String,
     pub name: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CategoryOrder {
-    pub store: String,
-    pub categories: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CatalogEntry {
     pub name: String,
     pub category: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GroceryItem {
-    pub id: u64,
+    /// Home Assistant's `uid` for the to-do item.
+    pub id: String,
     pub name: String,
     pub category: String,
     pub quantity: u32,
+    /// The list it's on.
     pub store: String,
     pub done: bool,
-    pub note: Option<String>,
 }
 
 /// What a change to one item may set.
@@ -56,87 +65,289 @@ pub struct ItemChanges {
     pub done: Option<bool>,
 }
 
-pub struct Groceries {
-    items: Mutex<Vec<GroceryItem>>,
+/// Why the list wasn't changed.
+#[derive(Debug, thiserror::Error)]
+pub enum Refusal {
+    #[error("Couldn't reach the shopping list · try again")]
+    Unreachable,
+    #[error("There's no such list")]
+    UnknownStore,
 }
 
-#[singleton]
-async fn groceries() -> laravel::Result<Groceries> {
-    Ok(Groceries {
-        items: Mutex::new(sample_items()),
+impl Refusal {
+    /// The request field the refusal is about.
+    pub fn field(&self) -> &'static str {
+        match self {
+            Self::Unreachable => "groceries",
+            Self::UnknownStore => "store",
+        }
+    }
+}
+
+/// HA's built-in Shopping List integration, used when `HOME_ASSISTANT_SHOPPING_LISTS` isn't set.
+const DEFAULT_LIST: &str = "todo.shopping_list";
+
+/// The page polls every 90 seconds; this only spares Home Assistant a burst of reloads, and every
+/// change forgets it.
+const CACHE: &str = "groceries:list";
+
+pub async fn list() -> laravel::Result<GroceryList> {
+    let Some(home_assistant) = HomeAssistant::configured() else {
+        return Ok(GroceryList::Unconfigured);
+    };
+
+    let fetched = cache::remember(CACHE, 5.seconds(), async move || fetch(&home_assistant).await).await;
+
+    match fetched {
+        Ok(list) => Ok(GroceryList::Online(list)),
+        Err(error) => {
+            tracing::warn!(%error, "couldn't reach Home Assistant's shopping list");
+            Ok(GroceryList::Unreachable)
+        }
+    }
+}
+
+/// Adds `name` to the `store` list. An item already on it gets one more; a checked-off one comes back.
+pub async fn add(name: &str, store: &str) -> laravel::Result<Result<(), Refusal>> {
+    let Some(home_assistant) = HomeAssistant::configured() else {
+        return Ok(Err(Refusal::Unreachable));
+    };
+    if !lists().iter().any(|list| list.id == store) {
+        return Ok(Err(Refusal::UnknownStore));
+    }
+    let items = match items(&home_assistant, store).await {
+        Ok(items) => items,
+        Err(error) => return unreachable(error),
+    };
+
+    let named = |done: bool| {
+        items
+            .iter()
+            .find(|item| item.done == done && item.name.eq_ignore_ascii_case(name.trim()))
+    };
+    let (service, data) = if let Some(item) = named(false) {
+        let summary = Summary::write(&item.name, item.quantity + 1);
+        (
+            "update_item",
+            json!({ "entity_id": store, "item": item.id, "rename": summary }),
+        )
+    } else if let Some(item) = named(true) {
+        let data = json!({ "entity_id": store, "item": item.id, "rename": item.name, "status": "needs_action" });
+        ("update_item", data)
+    } else {
+        ("add_item", json!({ "entity_id": store, "item": display_name(name) }))
+    };
+
+    call(&home_assistant, service, data).await
+}
+
+/// Applies `changes` to the item, or returns `None` when no list has such an item.
+pub async fn update(id: &str, changes: ItemChanges) -> laravel::Result<Option<Result<(), Refusal>>> {
+    let Some(home_assistant) = HomeAssistant::configured() else {
+        return Ok(Some(Err(Refusal::Unreachable)));
+    };
+
+    let mut found = None;
+    for list in lists() {
+        match items(&home_assistant, &list.id).await {
+            Ok(items) => found = found.or_else(|| items.into_iter().find(|item| item.id == id)),
+            Err(error) => return unreachable(error).map(Some),
+        }
+    }
+    let Some(item) = found else {
+        return Ok(None);
+    };
+
+    let rename = changes
+        .quantity
+        .filter(|quantity| *quantity != item.quantity)
+        .map(|quantity| Summary::write(&item.name, quantity));
+    let status = changes.done.map(|done| if done { "completed" } else { "needs_action" });
+    if rename.is_none() && status.is_none() {
+        return Ok(Some(Ok(())));
+    }
+
+    let mut data = json!({ "entity_id": item.store, "item": item.id });
+    if let Some(rename) = rename {
+        data["rename"] = rename.into();
+    }
+    if let Some(status) = status {
+        data["status"] = status.into();
+    }
+
+    call(&home_assistant, "update_item", data).await.map(Some)
+}
+
+/// Removes every checked-off item from every list.
+pub async fn clear_checked() -> laravel::Result<Result<(), Refusal>> {
+    let Some(home_assistant) = HomeAssistant::configured() else {
+        return Ok(Err(Refusal::Unreachable));
+    };
+    let lists: Vec<String> = lists().into_iter().map(|list| list.id).collect();
+
+    call(&home_assistant, "remove_completed_items", json!({ "entity_id": lists })).await
+}
+
+async fn call(home_assistant: &HomeAssistant, service: &str, data: Value) -> laravel::Result<Result<(), Refusal>> {
+    let outcome = home_assistant.call_service("todo", service, data).await;
+    cache::forget(CACHE).await?;
+
+    match outcome {
+        Ok(_) => Ok(Ok(())),
+        Err(error) => {
+            tracing::warn!(%error, service, "Home Assistant refused a shopping list change");
+            Ok(Err(Refusal::Unreachable))
+        }
+    }
+}
+
+fn unreachable<T>(error: laravel::Error) -> laravel::Result<Result<T, Refusal>> {
+    tracing::warn!(%error, "couldn't reach Home Assistant's shopping list");
+    Ok(Err(Refusal::Unreachable))
+}
+
+async fn fetch(home_assistant: &HomeAssistant) -> laravel::Result<ShoppingList> {
+    let mut stores = Vec::new();
+    let mut all = Vec::new();
+    for list in lists() {
+        let name = match list.name {
+            Some(name) => name,
+            None => match home_assistant.state(&list.id).await? {
+                Some(state) => state.friendly_name(),
+                None => list.id.clone(),
+            },
+        };
+        all.extend(items(home_assistant, &list.id).await?);
+        stores.push(Store { id: list.id, name });
+    }
+
+    Ok(ShoppingList {
+        stores,
+        aisles: AISLES.iter().map(|aisle| aisle.to_string()).collect(),
+        items: all,
+        catalog: catalog(),
+        usuals: USUALS.iter().map(|name| name.to_string()).collect(),
     })
 }
 
-impl Groceries {
-    pub async fn list(&self) -> laravel::Result<GroceryList> {
-        Ok(GroceryList {
-            stores: vec![store("grocer", "FreshCo"), store("costco", "Costco")],
-            category_order: category_order(),
-            items: self.items.lock().unwrap().clone(),
-            catalog: catalog(),
-            usuals: USUALS.iter().map(|name| name.to_string()).collect(),
+/// Every item on one list, done or not, in the list's order.
+async fn items(home_assistant: &HomeAssistant, list: &str) -> laravel::Result<Vec<GroceryItem>> {
+    #[derive(Deserialize)]
+    struct TodoItem {
+        uid: String,
+        summary: String,
+        status: String,
+    }
+
+    let mut response = home_assistant
+        .call_service_with_response(
+            "todo",
+            "get_items",
+            json!({ "entity_id": list, "status": ["needs_action", "completed"] }),
+        )
+        .await?;
+    let todo: Vec<TodoItem> = serde_json::from_value(response[list]["items"].take())
+        .map_err(|error| laravel::Error::msg(format!("unexpected to-do items from {list}: {error}")))?;
+
+    Ok(todo
+        .into_iter()
+        .map(|item| {
+            let Summary { name, quantity } = Summary::read(&item.summary);
+            GroceryItem {
+                id: item.uid,
+                category: categorize(&name),
+                name,
+                quantity,
+                store: list.to_owned(),
+                done: item.status == "completed",
+            }
+        })
+        .collect())
+}
+
+/// A list from the config: its `todo` entity, and the name to show instead of Home Assistant's.
+struct List {
+    id: String,
+    name: Option<String>,
+}
+
+/// The lists in `HOME_ASSISTANT_SHOPPING_LISTS`, like `todo.shopping_list=Groceries,todo.costco`.
+fn lists() -> Vec<List> {
+    let config = laravel::config();
+    let settings = config.section::<services::HomeAssistant>();
+    let lists: Vec<List> = settings
+        .shopping_lists
+        .iter()
+        .filter_map(|setting| {
+            let (id, name) = match setting.split_once('=') {
+                Some((id, name)) => (id.trim(), Some(name.trim()).filter(|name| !name.is_empty())),
+                None => (setting.trim(), None),
+            };
+            (!id.is_empty()).then(|| List {
+                id: id.to_owned(),
+                name: name.map(str::to_owned),
+            })
+        })
+        .collect();
+
+    if lists.is_empty() {
+        return vec![List {
+            id: DEFAULT_LIST.to_owned(),
+            name: None,
+        }];
+    }
+    lists
+}
+
+/// A to-do item's text: the name, then ` ×N` when there's more than one, like `Eggs ×2`. Reading also
+/// takes `x2`, `X2` and `× 2` as typed in Home Assistant's app, but only as the last word, after a
+/// space, with 1–99, so names like `7up`, `2% milk`, `Milk 2%` or `Size X` stay whole.
+#[derive(Debug, PartialEq)]
+pub struct Summary {
+    pub name: String,
+    pub quantity: u32,
+}
+
+impl Summary {
+    pub fn read(summary: &str) -> Self {
+        let summary = summary.trim();
+
+        Self::split(summary).unwrap_or_else(|| Self {
+            name: summary.to_owned(),
+            quantity: 1,
         })
     }
 
-    /// Adds `name` to the list. An item already on the list gets one more; a checked-off one comes back.
-    pub async fn add(&self, name: &str, store: &str) -> laravel::Result<GroceryItem> {
-        let mut items = self.items.lock().unwrap();
-
-        if let Some(item) = items
-            .iter_mut()
-            .find(|item| !item.done && item.name.eq_ignore_ascii_case(name))
-        {
-            item.quantity += 1;
-            return Ok(item.clone());
-        }
-
-        if let Some(item) = items
-            .iter_mut()
-            .find(|item| item.done && item.name.eq_ignore_ascii_case(name))
-        {
-            item.done = false;
-            item.quantity = 1;
-            return Ok(item.clone());
-        }
-
-        let item = GroceryItem {
-            id: items.iter().map(|item| item.id).max().unwrap_or(0) + 1,
-            name: display_name(name),
-            category: categorize(name),
-            quantity: 1,
-            store: store.to_owned(),
-            done: false,
-            note: None,
+    fn split(summary: &str) -> Option<Self> {
+        let is_marker = |word: &str| matches!(word, "×" | "x" | "X");
+        let (rest, last) = summary.rsplit_once(char::is_whitespace)?;
+        let (name, count) = match last.strip_prefix(['×', 'x', 'X']) {
+            Some(count) if !count.is_empty() => (rest, count),
+            _ => {
+                let (name, marker) = rest.trim_end().rsplit_once(char::is_whitespace)?;
+                if !is_marker(marker) {
+                    return None;
+                }
+                (name, last)
+            }
         };
-        items.push(item.clone());
+        if !count.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        let quantity = count.parse().ok().filter(|quantity| (1..=99).contains(quantity))?;
+        let name = name.trim_end();
 
-        Ok(item)
+        (!name.is_empty()).then(|| Self {
+            name: name.to_owned(),
+            quantity,
+        })
     }
 
-    /// Applies `changes` to the item, or returns `None` when there's no such item.
-    pub async fn update(&self, id: u64, changes: ItemChanges) -> laravel::Result<Option<GroceryItem>> {
-        let mut items = self.items.lock().unwrap();
-        let Some(item) = items.iter_mut().find(|item| item.id == id) else {
-            return Ok(None);
-        };
-
-        if let Some(quantity) = changes.quantity {
-            item.quantity = quantity.max(1);
+    pub fn write(name: &str, quantity: u32) -> String {
+        match quantity {
+            0 | 1 => name.to_owned(),
+            quantity => format!("{name} ×{quantity}"),
         }
-        if let Some(done) = changes.done {
-            item.done = done;
-        }
-
-        Ok(Some(item.clone()))
-    }
-
-    /// Removes every checked-off item and returns how many there were.
-    pub async fn clear_checked(&self) -> laravel::Result<usize> {
-        let mut items = self.items.lock().unwrap();
-        let before = items.len();
-        items.retain(|item| !item.done);
-
-        Ok(before - items.len())
     }
 }
 
@@ -180,52 +391,6 @@ fn display_name(name: &str) -> String {
         .map_or_else(String::new, |first| first.to_uppercase().chain(chars).collect())
 }
 
-fn store(id: &str, name: &str) -> Store {
-    Store {
-        id: id.to_owned(),
-        name: name.to_owned(),
-    }
-}
-
-fn category_order() -> Vec<CategoryOrder> {
-    let aisles = |order: &[&str]| order.iter().map(|category| category.to_string()).collect();
-    let grocer = [
-        "Produce",
-        "Bakery",
-        "Meat & Fish",
-        "Dairy & Eggs",
-        "Pantry",
-        "Frozen",
-        "Snacks",
-        "Household",
-    ];
-    let costco = [
-        "Household",
-        "Pantry",
-        "Snacks",
-        "Dairy & Eggs",
-        "Meat & Fish",
-        "Frozen",
-        "Produce",
-        "Bakery",
-    ];
-
-    vec![
-        CategoryOrder {
-            store: "all".to_owned(),
-            categories: aisles(&grocer),
-        },
-        CategoryOrder {
-            store: "grocer".to_owned(),
-            categories: aisles(&grocer),
-        },
-        CategoryOrder {
-            store: "costco".to_owned(),
-            categories: aisles(&costco),
-        },
-    ]
-}
-
 fn catalog() -> Vec<CatalogEntry> {
     CATALOG
         .iter()
@@ -236,48 +401,16 @@ fn catalog() -> Vec<CatalogEntry> {
         .collect()
 }
 
-fn sample_items() -> Vec<GroceryItem> {
-    let items = [
-        ("Bananas", "Produce", 1, "grocer", false, Some("Bunch, not too ripe")),
-        ("Baby spinach", "Produce", 1, "grocer", false, None),
-        ("Avocados", "Produce", 3, "grocer", false, None),
-        ("Honeycrisp apples", "Produce", 6, "grocer", false, None),
-        ("Sourdough loaf", "Bakery", 1, "grocer", false, None),
-        ("Bagels", "Bakery", 2, "costco", false, Some("Everything")),
-        ("Chicken thighs", "Meat & Fish", 1, "grocer", false, Some("Boneless")),
-        ("Salmon fillets", "Meat & Fish", 2, "grocer", false, None),
-        ("Milk 2%", "Dairy & Eggs", 2, "costco", false, None),
-        ("Eggs", "Dairy & Eggs", 1, "costco", false, Some("2 dozen")),
-        ("Greek yogurt", "Dairy & Eggs", 1, "grocer", false, None),
-        ("Aged cheddar", "Dairy & Eggs", 1, "grocer", false, None),
-        ("Rigatoni", "Pantry", 2, "grocer", false, None),
-        ("Olive oil", "Pantry", 1, "costco", false, None),
-        ("Coffee beans", "Pantry", 1, "grocer", false, Some("Dark roast")),
-        ("Frozen peas", "Frozen", 1, "grocer", false, None),
-        ("Waffles", "Frozen", 1, "grocer", false, None),
-        ("Goldfish crackers", "Snacks", 1, "costco", false, None),
-        ("Granola bars", "Snacks", 1, "grocer", false, None),
-        ("Paper towels", "Household", 1, "costco", false, None),
-        ("Dish soap", "Household", 1, "grocer", false, None),
-        ("Lemons", "Produce", 2, "grocer", true, None),
-        ("Butter", "Dairy & Eggs", 1, "grocer", true, None),
-        ("Tortillas", "Bakery", 1, "grocer", true, None),
-    ];
-
-    items
-        .into_iter()
-        .zip(1..)
-        .map(|((name, category, quantity, store, done, note), id)| GroceryItem {
-            id,
-            name: name.to_owned(),
-            category: category.to_owned(),
-            quantity,
-            store: store.to_owned(),
-            done,
-            note: note.map(str::to_owned),
-        })
-        .collect()
-}
+const AISLES: [&str; 8] = [
+    "Produce",
+    "Bakery",
+    "Meat & Fish",
+    "Dairy & Eggs",
+    "Pantry",
+    "Frozen",
+    "Snacks",
+    "Household",
+];
 
 const USUALS: [&str; 12] = [
     "Milk 2%",

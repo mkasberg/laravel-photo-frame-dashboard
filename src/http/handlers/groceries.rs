@@ -1,13 +1,15 @@
 use laravel::prelude::*;
+use laravel::validation::invalid;
 
-use crate::dashboard::groceries::{Groceries, ItemChanges};
+use crate::dashboard::groceries::{self, ItemChanges};
 
 #[laravel::input]
 #[validate(anyone)]
 pub struct NewItem {
     #[validate(required, max_length(80))]
     pub name: String,
-    #[validate(required, max_length(40))]
+    /// The `todo` list to add it to.
+    #[validate(required, max_length(255))]
     pub store: String,
 }
 
@@ -19,22 +21,22 @@ pub struct ItemUpdate {
     pub done: Option<bool>,
 }
 
-pub async fn store(groceries: Inject<Groceries>, Valid(input): Valid<NewItem>) -> laravel::Result<Redirect> {
-    groceries.add(&input.name, &input.store).await?;
+pub async fn store(Valid(input): Valid<NewItem>) -> laravel::Result<Redirect> {
+    if let Err(refusal) = groceries::add(&input.name, &input.store).await? {
+        invalid!(refusal.field() => refusal.to_string());
+    }
 
     Ok(Redirect::back())
 }
 
-pub async fn update(
-    Params(id): Params<u64>,
-    groceries: Inject<Groceries>,
-    Valid(input): Valid<ItemUpdate>,
-) -> laravel::Result<Redirect> {
+pub async fn update(Params(id): Params<String>, Valid(input): Valid<ItemUpdate>) -> laravel::Result<Redirect> {
     let changes = ItemChanges {
         quantity: input.quantity,
         done: input.done,
     };
-    groceries.update(id, changes).await?.or_abort(404)?;
+    if let Err(refusal) = groceries::update(&id, changes).await?.or_abort(404)? {
+        invalid!(refusal.field() => refusal.to_string());
+    }
 
     Ok(Redirect::back())
 }

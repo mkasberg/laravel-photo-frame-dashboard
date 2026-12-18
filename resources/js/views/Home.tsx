@@ -284,6 +284,18 @@ const PhotoTile = memo(function PhotoTile({ photos }: { photos: Photo[] }) {
 });
 
 function ShoppingTile({ groceries }: { groceries: GroceryList }) {
+    if (groceries.status !== 'online') {
+        return (
+            <>
+                <div className="label">Shopping</div>
+                <div className="h-st-row">
+                    <Icon name="cart" size={24} />
+                    <span>{groceries.status === 'unconfigured' ? 'Not connected' : 'Can’t reach the list'}</span>
+                </div>
+            </>
+        );
+    }
+
     const open = groceries.items.filter((item) => !item.done);
     const recent = open.slice(-3).reverse();
 

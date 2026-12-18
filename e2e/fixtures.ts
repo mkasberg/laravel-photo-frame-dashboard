@@ -89,6 +89,8 @@ type Fixtures = {
     fakeClock: boolean;
     /** Whether the server is told where Home Assistant is. */
     homeAssistantConfigured: boolean;
+    /** The server's `HOME_ASSISTANT_SHOPPING_LISTS`: one list, so no store picker, unless a test asks. */
+    shoppingLists: string;
 };
 
 export const test = base.extend<Fixtures>({
@@ -96,6 +98,7 @@ export const test = base.extend<Fixtures>({
     // Performance tests turn this off: timing work needs the real clock.
     fakeClock: [true, { option: true }],
     homeAssistantConfigured: [true, { option: true }],
+    shoppingLists: ['todo.shopping_list', { option: true }],
 
     // Playwright reads a fixture's dependencies from this pattern, so it must be there even when empty.
     // eslint-disable-next-line no-empty-pattern
@@ -105,9 +108,9 @@ export const test = base.extend<Fixtures>({
         await homeAssistant.stop();
     },
 
-    server: async ({ pinnedTime, homeAssistant, homeAssistantConfigured }, use) => {
+    server: async ({ pinnedTime, homeAssistant, homeAssistantConfigured, shoppingLists }, use) => {
         const homeAssistantUrl = homeAssistantConfigured ? await homeAssistant.start() : '';
-        const { process: child, url, output } = await startServer(pinnedTime, homeAssistantUrl);
+        const { process: child, url, output } = await startServer(pinnedTime, homeAssistantUrl, shoppingLists);
         await use({ url, output });
         child.kill('SIGKILL');
     },
@@ -137,6 +140,7 @@ export { expect };
 async function startServer(
     now: string,
     homeAssistantUrl: string,
+    shoppingLists: string,
 ): Promise<{ process: ChildProcess; url: string; output: () => string }> {
     const child = spawn(BINARY, ['serve'], {
         env: {
@@ -167,6 +171,7 @@ async function startServer(
             HOME_ASSISTANT_TOKEN: homeAssistantUrl ? TOKEN : '',
             HOME_ASSISTANT_THERMOSTAT: 'climate.main_floor',
             HOME_ASSISTANT_SENSORS: 'binary_sensor.garage_door=Garage,sensor.buzzsaws_room_temperature',
+            HOME_ASSISTANT_SHOPPING_LISTS: shoppingLists,
         },
         stdio: ['ignore', 'pipe', 'pipe'],
     });

@@ -1,0 +1,141 @@
+{
+    "todo.shopping_list": [
+        {
+            "summary": "Bananas",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000001",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Baby spinach",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000002",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Avocados ×3",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000003",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Honeycrisp apples ×6",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000004",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Sourdough loaf",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000005",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Bagels ×2",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000006",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Chicken thighs",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000007",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Salmon fillets ×2",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000008",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Milk 2% ×2",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000009",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Eggs",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000010",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Greek yogurt",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000011",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Aged cheddar",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000012",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Rigatoni x2",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000013",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Olive oil",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000014",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Coffee beans",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000015",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Frozen peas",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000016",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Waffles",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000017",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Goldfish crackers",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000018",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Granola bars",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000019",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Paper towels",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000020",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Dish soap",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000021",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Lemons ×2",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000022",
+            "status": "completed"
+        },
+        {
+            "summary": "Butter",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000023",
+            "status": "completed"
+        },
+        {
+            "summary": "Tortillas",
+            "uid": "5e1f0c2a-0000-4000-8000-000000000024",
+            "status": "completed"
+        }
+    ],
+    "todo.costco": [
+        {
+            "summary": "Toilet paper",
+            "uid": "c057c0a1-0000-4000-8000-000000000001",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Laundry detergent",
+            "uid": "c057c0a1-0000-4000-8000-000000000002",
+            "status": "needs_action"
+        },
+        {
+            "summary": "Frozen berries ×2",
+            "uid": "c057c0a1-0000-4000-8000-000000000003",
+            "status": "needs_action"
+        }
+    ]
+}

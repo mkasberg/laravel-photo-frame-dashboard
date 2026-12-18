@@ -29,6 +29,7 @@ pub fn configure() -> ApplicationBuilder {
             ("HOME_ASSISTANT_TOKEN", ""),
             ("HOME_ASSISTANT_THERMOSTAT", ""),
             ("HOME_ASSISTANT_SENSORS", ""),
+            ("HOME_ASSISTANT_SHOPPING_LISTS", ""),
             ("IMMICH_URL", ""),
             ("IMMICH_API_KEY", ""),
             ("WEATHER_LATITUDE", ""),

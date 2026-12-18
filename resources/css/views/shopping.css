@@ -87,10 +87,6 @@
     text-overflow: ellipsis;
     position: relative;
 }
-.s-name small {
-    font-size: 16px;
-    color: var(--mute);
-}
 .s-store {
     font-size: 13px;
     font-weight: 800;

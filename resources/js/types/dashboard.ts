@@ -33,22 +33,30 @@ export type Schedule = {
 };
 
 export type GroceryItem = {
-    id: number;
+    /** Home Assistant's `uid` for the to-do item. */
+    id: string;
     name: string;
     category: string;
     quantity: number;
+    /** The `todo` list it's on. */
     store: string;
     done: boolean;
-    note: string | null;
 };
 
-export type GroceryList = {
+/** The shopping list, kept in Home Assistant's to-do lists: one per store. */
+export type ShoppingList = {
     stores: { id: string; name: string }[];
-    categoryOrder: { store: string; categories: string[] }[];
+    /** The order to walk the aisles in. */
+    aisles: string[];
     items: GroceryItem[];
     catalog: { name: string; category: string }[];
     usuals: string[];
 };
+
+export type GroceryList =
+    | { status: 'unconfigured' }
+    | { status: 'unreachable' }
+    | ({ status: 'online' } & ShoppingList);
 
 /** A `climate` entity from Home Assistant, in its units (°F). */
 export type Thermostat = {
